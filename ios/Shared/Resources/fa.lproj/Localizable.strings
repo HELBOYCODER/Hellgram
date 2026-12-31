@@ -1,0 +1,147 @@
+/* Hellgram — Persian (fa) base localization.
+   Shared by the HellboyTV app target and the HellboyLiveIslandExtension widget target.
+   Rules: Persian ی/ک, نیم‌فاصله, no em dash, consistent «تلاش دوباره», RTL isolates around placeholders. */
+
+"app.name" = "Hellgram";
+"tab.tv" = "Hellboy TV";
+"tab.island" = "لایو آیلند";
+"tab.about" = "درباره";
+
+/* Channels tab */
+"tv.subtitle" = "پخش زندهٔ ⁨%@⁩ کانال فارسی و ایرانی";
+"tv.live" = "پخش زنده";
+"tv.search.placeholder" = "جست‌وجوی کانال…";
+"tv.search.clear" = "پاک کردن جست‌وجو";
+"tv.empty" = "کانالی با این جست‌وجو پیدا نشد.";
+"tv.error.retry" = "تلاش دوباره";
+"tv.channel.a11y" = "کانال ⁨%@⁩، دسته ⁨%@⁩، پخش زنده";
+
+/* Channel store */
+"store.error.missingFile" = "فایل فهرست کانال‌ها در بستهٔ اپ پیدا نشد.";
+"store.error.empty" = "هیچ کانال قابل‌پخشی در فهرست نیست.";
+"store.error.decode" = "خواندن فهرست کانال‌ها ناموفق بود: ⁨%@⁩";
+
+/* Categories */
+"category.all" = "همه";
+"category.news" = "خبری";
+"category.movies" = "فیلم";
+"category.series" = "سریال";
+"category.entertainment" = "سرگرمی";
+"category.music" = "موسیقی";
+"category.sports" = "ورزشی";
+"category.kids" = "کودک";
+"category.animation" = "انیمیشن";
+"category.documentary" = "مستند";
+"category.religious" = "مذهبی";
+"category.family" = "خانواده";
+"category.culture" = "فرهنگ";
+"category.education" = "آموزشی";
+"category.general" = "عمومی";
+"category.classic" = "کلاسیک";
+"category.comedy" = "کمدی";
+"category.business" = "اقتصادی";
+"category.cooking" = "آشپزی";
+"category.lifestyle" = "سبک زندگی";
+"category.auto" = "خودرو";
+"category.outdoor" = "طبیعت";
+"category.legislative" = "پارلمانی";
+
+/* Player */
+"player.subtitle" = "⁨%@⁩ ⁨%@⁩ • Hellboy TV";
+"player.island" = "آیلند";
+"player.island.shown" = "روی لایو آیلند نمایش داده شد";
+"player.live" = "پخش زنده";
+"player.retry" = "تلاش دوباره";
+"player.close" = "بستن";
+"player.connecting" = "در حال اتصال به «⁨%@⁩»…";
+"player.buffering" = "در حال بافر…";
+"player.reconnecting.title" = "اتصال قطع شد";
+"player.reconnecting.detail" = "تلاش دوباره ⁨%@⁩ از ⁨%@⁩، با تأخیر فزاینده";
+"player.failed.title" = "پخش این کانال برقرار نشد";
+"player.a11y.play" = "پخش";
+"player.a11y.pause" = "توقف";
+"player.a11y.close" = "بستن پلیر";
+"player.a11y.island" = "نمایش روی لایو آیلند";
+"player.a11y.mute" = "بی‌صدا";
+"player.a11y.unmute" = "باصدا";
+"player.a11y.retry" = "تلاش دوباره";
+"player.a11y.fill" = "پر کردن صفحه";
+"player.a11y.scrubber" = "نوار زمان پخش";
+"player.error.noStream" = "این کانال آدرس پخش معتبری ندارد.";
+"player.error.stopped" = "پخش قطع شد.";
+"player.error.unknown" = "خطای نامشخص در پخش.";
+
+/* Live Island modes & tones */
+"mode.tv" = "Hellboy TV";
+"mode.tunnel" = "وضعیت اتصال";
+"tone.live" = "زنده";
+"tone.ok" = "موفق";
+"tone.warn" = "هشدار";
+"tone.error" = "خطا";
+"tone.progress" = "در حال انجام";
+"tone.idle" = "بی‌کار";
+
+/* Live Island defaults & presets */
+"island.default.subtitle" = "پخش زندهٔ کانال";
+"island.default.status" = "در حال پخش زنده";
+"island.default.compact" = "زنده";
+"island.tunnel.title" = "وضعیت اتصال";
+"island.tunnel.subtitle" = "تونل Hellboy";
+"island.tunnel.status" = "متصل";
+"island.tunnel.compact" = "اتصال";
+"island.error.disabled" = "لایو اکتیویتی روی این دستگاه غیرفعال است (تنظیمات › Hellgram › Live Activities).";
+"island.error.request" = "ساخت لایو آیلند ناموفق بود: ⁨%@⁩";
+
+/* Live Island tab */
+"island.header.title" = "لایو آیلند فارسی";
+"island.header.subtitle" = "نمای Dynamic Island و صفحهٔ قفل، راست‌به‌چپ";
+"island.status.active" = "لایو آیلند فعال است";
+"island.status.inactive" = "لایو آیلند فعال نیست";
+"island.status.allowed" = "مجاز در سیستم";
+"island.status.blocked" = "غیرفعال در سیستم";
+"island.status.id" = "شناسه: ⁨%@⁩…";
+"island.status.updated" = "آخرین به‌روزرسانی: ⁨%@⁩";
+"island.preview" = "پیش‌نمایش";
+"island.preview.compact" = "نمایش فشرده:";
+"island.mode.title" = "حالت نمایش";
+"island.mode.subtitle" = "یکی از دو حالت را انتخاب کنید؛ متن‌ها را می‌توانید پایین‌تر ویرایش کنید.";
+"island.content.title" = "متن‌های آیلند";
+"island.field.title" = "عنوان";
+"island.field.subtitle" = "زیرعنوان";
+"island.field.status" = "وضعیت";
+"island.field.compact" = "متن کوتاه (compactTrailing)";
+"island.field.tone" = "لحن وضعیت";
+"island.toggle.timer" = "نمایش تایمر زنده";
+"island.toggle.timer.hint" = "از زمان شروع لایو آیلند در صفحهٔ قفل و حالت گسترده";
+"island.action.show" = "نمایش در لایو آیلند";
+"island.action.update" = "به‌روزرسانی لایو آیلند";
+"island.action.updateOnly" = "فقط به‌روزرسانی";
+"island.action.end" = "پایان";
+"island.note" = "جزیرهٔ پویا (Dynamic Island) فقط روی آیفون‌های دارای جزیره (iPhone 14 Pro و بالاتر) نمایش داده می‌شود؛ روی بقیهٔ مدل‌ها همین کارت در صفحهٔ قفل و StandBy دیده می‌شود. لایو اکتیویتی محلی تا وقتی اپ باز است به‌روزرسانی می‌شود و آپدیت از راه دور به APNs و حساب پولی نیاز دارد.";
+
+/* About tab */
+"about.header.title" = "درباره و راهنمای Hellgram";
+"about.header.subtitle" = "کانال رسمی • وضعیت تونل • نصب و سایدلود";
+"about.voice.title" = "تبدیل گفتار به متن و ترجمه";
+"about.voice.subtitle" = "بدون کلید API، داخل خود تلگرام";
+"about.voice.b1" = "تلگرام ۱۳.۵.۰ رونویسی صوتی (با پشتیبانی بهتر از فارسی) و ترجمهٔ متن، زیرنویس و پیام صوتی را رایگان و روی خود دستگاه انجام می‌دهد.";
+"about.voice.b2" = "هیچ سرویس یا کلید STT جداگانه‌ای در Hellgram نیست؛ در این نسخه هیچ صدا یا کلیدی از اپ به بیرون فرستاده نمی‌شود.";
+"about.tunnel.title" = "تونل Hell Tunnel روی iOS";
+"about.tunnel.subtitle" = "وضعیت صریح و واقعی";
+"about.tunnel.b1" = "تونل سیستمی VPN در iOS به افزونهٔ Network Extension و entitlement اختصاصی com.apple.developer.networking.networkextension نیاز دارد که فقط با Apple Developer Program پولی قابل امضا است.";
+"about.tunnel.b2" = "با Apple ID رایگان یا IPA بدون امضا، تونل واقعی سیستم‌عامل در این اپ فعال نیست؛ بنابراین وضعیت «تونل» در لایو آیلند فعلاً نمایشی/دستی است.";
+"about.tunnel.b3" = "پخش Hellboy TV مستقیماً با AVPlayer انجام می‌شود؛ برای شبکه‌های فیلترشده اگر استریم باز نشد، از خطای اپ یا شبکهٔ دیگری استفاده کنید.";
+"about.sideload.title" = "نصب و محدودیت‌های نسخهٔ بدون امضا";
+"about.sideload.subtitle" = "قبل از نصب بخوانید";
+"about.sideload.b1" = "فایل Hellgram-unsigned.ipa را با AltStore، SideStore یا Sideloadly امضا و نصب کنید؛ iOS استوک IPA بدون امضا را مستقیم نصب نمی‌کند.";
+"about.sideload.b2" = "با Apple ID رایگان، اپ و افزونهٔ ویجت هر ۷ روز منقضی می‌شوند و باید دوباره امضا شوند.";
+"about.sideload.b3" = "افزونهٔ HellboyLiveIslandExtension.appex باید همراه اپ دوباره امضا شود؛ اگر ابزار سایدلود افزونه را امضا نکند، Dynamic Island و صفحهٔ قفل ظاهر نمی‌شود.";
+"about.sideload.b4" = "آپدیت از راه دور Live Activity (APNs) و تونل Network Extension نیازمند حساب Developer پولی هستند.";
+"about.about.title" = "درباره";
+"about.about.subtitle" = "Hellgram 1.0.0";
+"about.about.body" = "اپ مستقل SwiftUI برای Hellgram با بخش تلویزیون Hellboy TV، لایو آیلند فارسی و راهنمای همراه. فهرست کانال‌ها از دادهٔ عمومی iptv-org (فارسی/ایران) و پایگاه‌دادهٔ Helboy TV / Suni TV (MIT) ساخته شده و داخل بستهٔ اپ است؛ هیچ کلید خصوصی یا اطلاعات شخصی در اپ قرار ندارد.";
+"about.about.tagline" = "بدون ردیابی • بدون تبلیغات • بدون کلید API";
+
+/* Official Telegram channel CTA (shown while AppLinks.officialTelegramChannelURL is set) */
+"telegram.cta.title" = "عضویت در کانال رسمی تلگرام";
+"telegram.cta.subtitle" = "اطلاع‌رسانی و نسخه‌های تازه در کانال تلگرام Hellboy";
