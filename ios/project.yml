@@ -1,4 +1,4 @@
-name: HellgramCompanion
+name: HellboyTV
 
 options:
   developmentLanguage: fa
@@ -21,42 +21,44 @@ settings:
     SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
 
 targets:
-  HellgramCompanion:
+  HellboyTV:
     type: application
     platform: iOS
     sources:
-      - path: HellgramCompanion
+      - path: HellboyTV
         excludes:
           - "Info.plist"
       - path: Shared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: ir.kalaqertas.hellgram
-        PRODUCT_NAME: HellgramCompanion
-        INFOPLIST_FILE: HellgramCompanion/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: ir.kalaqertas.hellboytv
+        PRODUCT_NAME: HellboyTV
+        INFOPLIST_FILE: HellboyTV/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
     dependencies:
-      - target: HellgramLiveIslandExtension
+      - target: HellboyLiveIslandExtension
         embed: true
 
-  HellgramLiveIslandExtension:
+  HellboyLiveIslandExtension:
     type: app-extension
     platform: iOS
     sources:
-      - path: HellgramLiveIslandExtension
+      - path: HellboyLiveIslandExtension
         excludes:
           - "Info.plist"
       - path: Shared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: ir.kalaqertas.hellgram.liveisland
-        PRODUCT_NAME: HellgramLiveIslandExtension
-        INFOPLIST_FILE: HellgramLiveIslandExtension/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: ir.kalaqertas.hellboytv.liveisland
+        PRODUCT_NAME: HellboyLiveIslandExtension
+        INFOPLIST_FILE: HellboyLiveIslandExtension/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
@@ -66,11 +68,11 @@ targets:
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
 
 schemes:
-  HellgramCompanion:
+  HellboyTV:
     build:
       targets:
-        HellgramCompanion: all
-        HellgramLiveIslandExtension: all
+        HellboyTV: all
+        HellboyLiveIslandExtension: all
     run:
       config: Debug
     archive:

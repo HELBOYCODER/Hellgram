@@ -1,14 +1,24 @@
 import SwiftUI
 
+/// Tone → color mapping for the Live Island, Lock Screen card and Dynamic Island.
+/// Every value comes from `HellboyTheme` so the island matches the app and the icon.
 public extension IslandTone {
     var color: Color {
         switch self {
-        case .live: return Color(hex: "FF3B5C")
-        case .ok: return Color(hex: "2ED573")
-        case .warn: return Color(hex: "FFA502")
-        case .error: return Color(hex: "FF4757")
-        case .progress: return Color(hex: "2AABEE")
-        case .idle: return Color(hex: "8FA3B5")
+        case .live: return HellboyTheme.accent
+        case .ok: return HellboyTheme.success
+        case .warn: return HellboyTheme.warning
+        case .error: return HellboyTheme.danger
+        case .progress: return HellboyTheme.ember
+        case .idle: return HellboyTheme.textDim
+        }
+    }
+
+    /// Secondary tone used for the ember highlight on live/progress states.
+    var highlight: Color {
+        switch self {
+        case .live, .progress: return HellboyTheme.ember
+        default: return color
         }
     }
 }

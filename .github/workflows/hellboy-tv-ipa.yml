@@ -1,0 +1,189 @@
+name: Hellboy TV (iOS) — unsigned IPA
+
+# Hellboy TV shares the repo with Hellgram; this workflow only builds the new
+# `feature/hellboy-tv-ios` branch / PRs whose base is that branch, plus manual runs.
+# The macOS build uses the macos-15-intel runner on purpose: macos-15 (arm64) runners stall in
+# this repository, while `generic/platform=iOS` still compiles native arm64 iOS binaries.
+on:
+  push:
+    branches:
+      - feature/hellboy-tv-ios
+    paths:
+      - 'ios/**'
+      - '.github/workflows/hellboy-tv-ipa.yml'
+  pull_request:
+    branches:
+      - feature/hellboy-tv-ios
+    paths:
+      - 'ios/**'
+      - '.github/workflows/hellboy-tv-ipa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One build per branch/PR head: a push and its pull_request event share the head ref, so the
+# newer run supersedes the older one instead of fighting or cancelling an unrelated build.
+concurrency:
+  group: hellboy-tv-ipa-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipa:
+    name: Build HellboyTV unsigned IPA
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode and Swift versions
+        run: |
+          xcodebuild -version
+          swift --version
+          sw_vers
+
+      - name: Install XcodeGen (if missing)
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          xcodegen generate
+          ls -la
+          test -f HellboyTV.xcodeproj/project.pbxproj
+
+      - name: Build Release for generic iOS (unsigned)
+        working-directory: ios
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project HellboyTV.xcodeproj \
+            -scheme HellboyTV \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/hellboy-tv-build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            DEVELOPMENT_TEAM="" \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Verify HellboyTV.app and Live Island extension
+        shell: bash
+        run: |
+          set -euo pipefail
+          PRODUCTS="$RUNNER_TEMP/hellboy-tv-build/Build/Products/Release-iphoneos"
+          APP="$PRODUCTS/HellboyTV.app"
+          EXT="$APP/PlugIns/HellboyLiveIslandExtension.appex"
+
+          echo "== Products =="
+          ls -la "$PRODUCTS"
+
+          for required in "$APP" "$EXT" "$EXT/HellboyLiveIslandExtension" "$EXT/Info.plist" "$APP/HellboyTV"; do
+            if [ ! -e "$required" ]; then
+              echo "::error::Missing build product: $required"
+              find "$PRODUCTS" -maxdepth 4 -print || true
+              exit 1
+            fi
+          done
+
+          echo "== Mach-O architectures =="
+          APP_ARCHS="$(lipo -archs "$APP/HellboyTV")"
+          EXT_ARCHS="$(lipo -archs "$EXT/HellboyLiveIslandExtension")"
+          echo "app: $APP_ARCHS"
+          echo "extension: $EXT_ARCHS"
+          file "$APP/HellboyTV" "$EXT/HellboyLiveIslandExtension"
+          case "$APP_ARCHS" in *arm64*) ;; *) echo "::error::App binary is not arm64"; exit 1;; esac
+          case "$EXT_ARCHS" in *arm64*) ;; *) echo "::error::Extension binary is not arm64"; exit 1;; esac
+
+          echo "== App Info.plist =="
+          DISPLAY_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist")"
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+          LIVE_ACTIVITIES="$(/usr/libexec/PlistBuddy -c 'Print :NSSupportsLiveActivities' "$APP/Info.plist")"
+          MIN_OS="$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
+          echo "CFBundleDisplayName=$DISPLAY_NAME"
+          echo "CFBundleIdentifier=$BUNDLE_ID"
+          echo "NSSupportsLiveActivities=$LIVE_ACTIVITIES"
+          echo "MinimumOSVersion=$MIN_OS"
+          test "$DISPLAY_NAME" = "Hellboy TV"
+          test "$BUNDLE_ID" = "ir.kalaqertas.hellboytv"
+          test "$LIVE_ACTIVITIES" = "true"
+          test "$MIN_OS" = "16.2"
+
+          echo "== App icon & resources =="
+          ls -la "$APP" | head -40
+          test -f "$APP/Assets.car"
+          ICON_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$APP/Info.plist" 2>/dev/null || true)"
+          echo "CFBundleIconName=$ICON_NAME"
+          if [ "$ICON_NAME" != "AppIcon" ] && ! ls "$APP" | grep -qi '^AppIcon'; then
+            echo "::error::AppIcon asset was not compiled into the app bundle"
+            exit 1
+          fi
+          test -f "$APP/HelboyChannels.json"
+          test -f "$APP/fa.lproj/Localizable.strings"
+          CHANNEL_COUNT="$(python3 -c "import json;print(len(json.load(open('$APP/HelboyChannels.json'))['channels']))")"
+          echo "HelboyChannels.json channels=$CHANNEL_COUNT"
+          test "$CHANNEL_COUNT" -ge 200
+
+          echo "== Extension Info.plist =="
+          EXT_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$EXT/Info.plist")"
+          EXT_POINT="$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$EXT/Info.plist")"
+          echo "CFBundleIdentifier=$EXT_ID"
+          echo "NSExtensionPointIdentifier=$EXT_POINT"
+          test "$EXT_ID" = "ir.kalaqertas.hellboytv.liveisland"
+          test "$EXT_POINT" = "com.apple.widgetkit-extension"
+
+      - name: Package unsigned IPA
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          PRODUCTS="$RUNNER_TEMP/hellboy-tv-build/Build/Products/Release-iphoneos"
+          APP="$PRODUCTS/HellboyTV.app"
+          STAGE="$RUNNER_TEMP/ipa-stage"
+          IPA="$GITHUB_WORKSPACE/HellboyTV-unsigned.ipa"
+
+          rm -rf "$STAGE" "$IPA"
+          mkdir -p "$STAGE/Payload"
+          cp -R "$APP" "$STAGE/Payload/"
+          cd "$STAGE"
+          zip -qry "$IPA" Payload
+
+          echo "== IPA =="
+          ls -lh "$IPA"
+          unzip -l "$IPA" | head -50
+          shasum -a 256 "$IPA" | tee "$RUNNER_TEMP/ipa.sha256"
+
+          SIZE_BYTES=$(stat -f%z "$IPA")
+          echo "ipa_path=$IPA" >> "$GITHUB_OUTPUT"
+          echo "ipa_size_bytes=$SIZE_BYTES" >> "$GITHUB_OUTPUT"
+          echo "ipa_sha256=$(cut -d' ' -f1 "$RUNNER_TEMP/ipa.sha256")" >> "$GITHUB_OUTPUT"
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HellboyTV-unsigned-ipa
+          path: HellboyTV-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log and checksum
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hellboy-tv-build-log
+          path: |
+            ${{ runner.temp }}/xcodebuild.log
+            ${{ runner.temp }}/ipa.sha256
+          if-no-files-found: ignore
+          retention-days: 7
