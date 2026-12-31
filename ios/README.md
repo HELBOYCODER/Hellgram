@@ -71,7 +71,7 @@ xcodebuild \
 
 Workflow: `.github/workflows/ios-companion-ipa.yml`
 
-- Triggers: `push` روی برنچ `feat/ios-companion` (مسیرهای `ios/**`)، `pull_request` و `workflow_dispatch`.
+- Triggers: `push` روی برنچ `feature/ios-companion` (مسیرهای `ios/**`)، `pull_request` و `workflow_dispatch`.
 - Runner: `macos-15`
 - مراحل: نصب `xcodegen` (اگر لازم باشد) → `xcodegen generate` → `xcodebuild` برای `generic/platform=iOS` Release با `CODE_SIGNING_ALLOWED=NO` → بررسی وجود `HellgramCompanion.app` و `HellgramCompanion.app/PlugIns/HellgramLiveIslandExtension.appex` → ساخت `Payload/` و `zip -qry HellgramCompanion-unsigned.ipa` → آپلود به‌عنوان artifact گیت‌هاب.
 
