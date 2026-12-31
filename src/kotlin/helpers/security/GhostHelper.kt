@@ -69,6 +69,7 @@ object GhostHelper {
     fun applyChatTitleGhost(parentFragment: ChatActivity?, titleTextView: SimpleTextView?) {
         if (titleTextView == null) return
         val dialogId = parentFragment?.dialogId ?: 0L
+        val rtl = LocaleController.isRTL
         if (dialogId != 0L && isGhostActiveForDialog(dialogId) && !InuConfig.GHOST_HIDE_APP_BAR_ICON.value) {
             val ghost = ContextCompat.getDrawable(titleTextView.context, R.drawable.inu_ghost_filled)?.mutate()
             if (ghost != null) {
@@ -76,7 +77,16 @@ object GhostHelper {
                 val color = Theme.getColor(Theme.key_actionBarDefaultSubtitle, parentFragment?.resourceProvider)
                 ghost.setColorFilter(PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN))
             }
-            titleTextView.setLeftDrawable(ghost)
+            // P2-01: setLeftDrawable puts the ghost on the visual left even in RTL; use the start
+            // (right) side for RTL so the icon sits next to the Persian chat title.
+            if (rtl) {
+                titleTextView.setRightDrawable(ghost)
+                titleTextView.setLeftDrawable(null)
+            } else {
+                titleTextView.setLeftDrawable(ghost)
+            }
+        } else if (rtl) {
+            titleTextView.setRightDrawable(null)
         } else {
             titleTextView.setLeftDrawable(null)
         }

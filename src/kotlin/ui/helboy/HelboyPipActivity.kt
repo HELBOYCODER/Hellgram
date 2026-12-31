@@ -11,6 +11,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import android.util.Rational
 import android.view.Gravity
 import android.view.TextureView
@@ -33,6 +35,7 @@ import androidx.media3.common.VideoSize
 import android.app.RemoteAction
 import android.graphics.drawable.Icon
 import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.R
 import org.telegram.ui.LaunchActivity
 
 // helboy: dedicated picture-in-picture playback window. Launched from the native player's PiP
@@ -55,6 +58,7 @@ class HelboyPipActivity : Activity() {
     private var titleText = ""
     private var pipAspect = Rational(16, 9)
     private var retryAttempts = 0
+    private var readySince = 0L
     private var retryRunnable: Runnable? = null
     private val handler = Handler(Looper.getMainLooper())
 
@@ -141,7 +145,7 @@ class HelboyPipActivity : Activity() {
             }
 
             override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_READY) retryAttempts = 0
+                if (state == Player.STATE_READY && readySince == 0L) readySince = SystemClock.elapsedRealtime()
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -163,8 +167,20 @@ class HelboyPipActivity : Activity() {
     }
 
     // entiny: a dropped live stream used to leave the floating window frozen on its last frame forever
+    // P1-06: bounded now — after MAX_RETRY_ATTEMPTS the floating window stops retrying instead of
+    // hammering the network forever. The budget is refunded only after STABLE_PLAY_MS of playback.
     private fun scheduleRetry() {
         if (retryRunnable != null || isFinishing || expandedToPlayer) return
+        val now = SystemClock.elapsedRealtime()
+        if (readySince > 0L && now - readySince >= STABLE_PLAY_MS) retryAttempts = 0
+        readySince = 0L
+        if (retryAttempts >= MAX_RETRY_ATTEMPTS) {
+            try {
+                android.widget.Toast.makeText(this, R.string.InuHelboyRetryFailed, android.widget.Toast.LENGTH_SHORT).show()
+            } catch (_: Throwable) {
+            }
+            return
+        }
         val delay = longArrayOf(2, 4, 8, 15, 30)[retryAttempts.coerceAtMost(4)] * 1000
         retryAttempts++
         val r = Runnable {
@@ -202,15 +218,16 @@ class HelboyPipActivity : Activity() {
     private fun stopAndReleasePlayer() {
         retryRunnable?.let { handler.removeCallbacks(it) }
         retryRunnable = null
-        // entiny: detach the surface first, then tear the player down off the main thread —
-        // releasing a TextureView-bound player on the UI thread blocks on the EGL mutex.
-        try { player?.setVideoTextureView(null) } catch (_: Throwable) {}
+        readySince = 0L
         val p = player
         player = null
-        if (p != null) Thread {
-            try { p.stop() } catch (_: Throwable) {}
-            try { p.release() } catch (_: Throwable) {}
-        }.start()
+        if (p != null) {
+            try { p.setVideoTextureView(null) } catch (t: Throwable) { Log.w(TAG, "detach texture failed", t) }
+            // P1-07: ExoPlayer belongs to the main thread; releasing from a background thread threw
+            // (and the exception was swallowed), leaving audio running after PiP closed.
+            try { p.stop() } catch (t: Throwable) { Log.w(TAG, "player stop failed", t) }
+            try { p.release() } catch (t: Throwable) { Log.w(TAG, "player release failed", t) }
+        }
     }
 
     private fun expandToMainPlayer() {
@@ -245,6 +262,7 @@ class HelboyPipActivity : Activity() {
                     streamUrl = url
                     titleText = intent?.getStringExtra(EXTRA_TITLE).orEmpty()
                     retryAttempts = 0
+                    readySince = 0L
                     startPlayer(url)
                 }
             }
@@ -315,6 +333,9 @@ class HelboyPipActivity : Activity() {
     }
 
     companion object {
+        private const val TAG = "InuHelboyPip"
+        private const val MAX_RETRY_ATTEMPTS = 5
+        private const val STABLE_PLAY_MS = 10_000L
         const val EXTRA_URL = "url"
         const val EXTRA_TITLE = "title"
         const val ACTION_EXPAND = "desu.inugram.helboy.PIP_EXPAND"

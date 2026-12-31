@@ -2,22 +2,38 @@ package desu.inugram.helpers.stt
 
 import desu.inugram.InuConfig
 import org.json.JSONObject
-import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 
 /**
- * Speech-to-Text engine powered by Google's online speech API and Sokhan.
- * Keyless, online, free forever.
+ * Speech-to-Text engine powered by Google's online speech API (Sokhan request format).
+ *
+ * SECURITY (P0-02): this object used to ship a hardcoded Google Speech API key, which is now
+ * public in the repo history. That key must be revoked/rotated in Google Cloud Console and is
+ * no longer used here. The key is read from the user-configured `InuConfig.AI_TRANSCRIBE_SOKHAN_KEY`
+ * (Settings → AI → AI Providers → Sokhan); when it is empty transcription fails with a clear
+ * message instead of silently using a shared key.
  */
 object SokhanSttEngine {
-    private const val SPEECH_KEY = "AIzaSyDr2UxVnv_U85AbhhY8XSHSIavUW0DC-sY"
     private const val BASE_URL = "https://www.google.com/speech-api/v2/recognize"
 
-    fun transcribe(file: File): String {
+    class MissingApiKeyException :
+        IOException("Sokhan STT is not configured. Add your Google Speech API key in Settings → AI → AI Providers → Sokhan.")
+
+    private fun speechKey(): String {
+        val key = InuConfig.AI_TRANSCRIBE_SOKHAN_KEY.value.trim()
+        if (key.isEmpty()) throw MissingApiKeyException()
+        return key
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun transcribe(file: File, onConnection: ((HttpURLConnection?) -> Unit)? = null): String {
+        val key = speechKey()
         val pcm = AudioDecoder.decodeToPcm16(file)
             ?: throw IOException("Failed to decode audio file")
         if (pcm.isEmpty()) return ""
@@ -25,7 +41,7 @@ object SokhanSttEngine {
         val flacBytes = FlacEncoder.encodePcm16(pcm)
         val lang = resolveLanguage()
 
-        val urlString = "$BASE_URL?output=json&lang=$lang&key=$SPEECH_KEY"
+        val urlString = "$BASE_URL?output=json&lang=${URLEncoder.encode(lang, "UTF-8")}&key=${URLEncoder.encode(key, "UTF-8")}"
         val connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true
@@ -34,35 +50,43 @@ object SokhanSttEngine {
             setRequestProperty("Content-Type", "audio/x-flac; rate=16000")
             setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Chrome/124.0.0.0")
         }
+        onConnection?.invoke(connection)
+        try {
+            connection.outputStream.use { it.write(flacBytes) }
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                val err = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                // entiny: surface the real cause (HTTP code + body) so the copyable error report
+                // shows exactly why Google rejected the request.
+                desu.inugram.helpers.diagnostics.ErrorLog.record(
+                    "sokhan-stt",
+                    "provider=Sokhan lang=$lang audio=${flacBytes.size}B HTTP $code body=${err.take(400)}"
+                )
+                throw IOException("Google Speech error HTTP $code: ${err.take(300)}")
+            }
 
-        connection.outputStream.use { it.write(flacBytes) }
-        val code = connection.responseCode
-        if (code !in 200..299) {
-            val err = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
-            // entiny: surface the real cause (HTTP code + body) so the copyable error report
-            // shows exactly why Google rejected the request.
-            desu.inugram.helpers.diagnostics.ErrorLog.record(
-                "sokhan-stt",
-                "provider=Sokhan lang=$lang audio=${flacBytes.size}B HTTP $code body=${err.take(400)}"
-            )
-            throw IOException("Google Speech error HTTP $code: ${err.take(300)}")
-        }
+            val response = connection.inputStream.bufferedReader().use { it.readText() }
+            var result = parseGoogleResponse(response)
 
-        val response = connection.inputStream.bufferedReader().use { it.readText() }
-        var result = parseGoogleResponse(response)
-
-        if (result.isNotEmpty() && (lang.startsWith("fa") || isPersian(result))) {
-            result = PersianHalfspace.apply(result)
+            if (result.isNotEmpty() && (lang.startsWith("fa") || isPersian(result))) {
+                result = PersianHalfspace.apply(result)
+            }
+            if (result.isEmpty()) {
+                // entiny: HTTP 200 with empty result is the most common silent failure (unsupported
+                // audio, too short, wrong codec rate). Record context for the error report.
+                desu.inugram.helpers.diagnostics.ErrorLog.record(
+                    "sokhan-stt",
+                    "provider=Sokhan lang=$lang audio=${flacBytes.size}B HTTP 200 but empty result"
+                )
+            }
+            return result
+        } finally {
+            onConnection?.invoke(null)
+            try {
+                connection.disconnect()
+            } catch (_: Throwable) {
+            }
         }
-        if (result.isEmpty()) {
-            // entiny: HTTP 200 with empty result is the most common silent failure (unsupported
-            // audio, too short, wrong codec rate). Record context for the error report.
-            desu.inugram.helpers.diagnostics.ErrorLog.record(
-                "sokhan-stt",
-                "provider=Sokhan lang=$lang audio=${flacBytes.size}B HTTP 200 but empty result"
-            )
-        }
-        return result
     }
 
     private fun resolveLanguage(): String {

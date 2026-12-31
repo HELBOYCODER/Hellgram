@@ -29,7 +29,22 @@ object BuiltInTunnelHelper {
     @Volatile private var starting = false
     @Volatile private var lastStatus = ""
     @Volatile private var proxyPrefBefore = false
+    @Volatile private var prefCaptured = false
     @Volatile private var handle: XrayEngine.Handle? = null
+    private val handleLock = Any()
+
+    // P1-04: xray stop waits on the child process; run it on a single background thread so
+    // disconnect()/selectServer()/restart() never sleep on the main thread. start() waits for a
+    // pending stop to finish before binding 1819/1820 again.
+    private val stopExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "inu-tunnel-stop").apply { isDaemon = true }
+    }
+    @Volatile private var pendingStop: java.util.concurrent.Future<*>? = null
+
+    // P1-03: the pre-tunnel proxy_enabled value is captured once on the real off->on transition and
+    // kept in the main settings so a watchdog restart (or process death) cannot overwrite it.
+    private const val KEY_PREF_CAPTURED = "inu_tunnel_proxy_pref_captured"
+    private const val KEY_PREF_BEFORE = "inu_tunnel_proxy_pref_before"
 
     @Volatile var rttMs = 0
         private set
@@ -276,6 +291,8 @@ object BuiltInTunnelHelper {
     fun disconnect() {
         V2RayScraper.cancelConnect()
         InuConfig.BUILT_IN_TUNNEL.value = false
+        // invalidate any in-flight start thread so its onFailed() cannot report state or retry
+        startGeneration++
         stop()
     }
 
@@ -318,25 +335,42 @@ object BuiltInTunnelHelper {
         }
         starting = true
         val myGeneration = ++startGeneration
-        proxyPrefBefore = MessagesController.getGlobalMainSettings().getBoolean("proxy_enabled", false)
+        captureProxyPrefOnce()
         Thread {
             if (!XrayEngine.available(context)) {
-                onFailed("tunnel engine missing in this build")
+                onFailed("tunnel engine missing in this build", myGeneration)
                 return@Thread
             }
             try {
                 lastStatus = "starting"
                 postState()
                 stopProcess()
+                awaitPendingStop()
+                if (startGeneration != myGeneration) return@Thread
                 val started = XrayEngine.start(context, server, SOCKS_PORT, HTTP_PORT)
-                handle = started
+                // P1-02/P1-04: hand the new process to `handle` only if this start is still the
+                // current one; otherwise stop it right here so disconnect() can never leak it.
+                val owned = synchronized(handleLock) {
+                    if (startGeneration == myGeneration) {
+                        handle = started
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (!owned) {
+                    stopExecutor.submit {
+                        try { started.stop() } catch (t: Throwable) { Log.w(TAG, "orphan xray stop failed", t) }
+                    }
+                    return@Thread
+                }
                 peer = server.name
                 val t0 = SystemClock.elapsedRealtime()
                 if (!XrayEngine.waitForPort(started, SOCKS_PORT, 5000)) {
                     if (startGeneration != myGeneration) return@Thread
                     val tail = XrayEngine.logs().lines().takeLast(4).joinToString(" | ")
                     stopProcess()
-                    onFailed("engine did not start $tail".take(240))
+                    onFailed("engine did not start $tail".take(240), myGeneration)
                     return@Thread
                 }
                 lastStatus = "verifying proxy"
@@ -364,11 +398,11 @@ object BuiltInTunnelHelper {
                 } else {
                     val tail = XrayEngine.logs().lines().takeLast(4).joinToString(" | ")
                     stopProcess()
-                    onFailed("server not responding $tail".take(240))
+                    onFailed("server not responding $tail".take(240), myGeneration)
                 }
             } catch (e: Throwable) {
                 Log.e(TAG, "tunnel start error", e)
-                onFailed(e.message ?: "error")
+                onFailed(e.message ?: "error", myGeneration)
             }
         }.apply {
             name = "inu-tunnel-start"
@@ -378,9 +412,30 @@ object BuiltInTunnelHelper {
     }
 
     private fun stopProcess() {
-        val h = handle
-        handle = null
-        try { h?.stop() } catch (_: Throwable) {}
+        val h = synchronized(handleLock) {
+            val cur = handle
+            handle = null
+            cur
+        } ?: return
+        // P1-04: never block the caller (often the main thread) on the child process exit.
+        pendingStop = try {
+            stopExecutor.submit {
+                try { h.stop() } catch (t: Throwable) { Log.w(TAG, "xray stop failed", t) }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "unable to schedule xray stop", t)
+            null
+        }
+    }
+
+    private fun awaitPendingStop() {
+        val f = pendingStop ?: return
+        pendingStop = null
+        try {
+            f.get(4, java.util.concurrent.TimeUnit.SECONDS)
+        } catch (t: Throwable) {
+            Log.w(TAG, "waiting for previous xray stop failed", t)
+        }
     }
 
     private fun stop() {
@@ -391,6 +446,8 @@ object BuiltInTunnelHelper {
         TunnelHttpBridge.stop()
         restoreProxyPref()
         CensorshipHelper.reapply()
+        // P1-03: tell pills/drawer/WebView observers that the route changed on disconnect too
+        postState()
     }
 
     private fun clearMediaRoute() {
@@ -428,6 +485,8 @@ object BuiltInTunnelHelper {
         // both are started against the SOCKS port, which the engine always exposes.
         val bridgePort = TunnelHttpBridge.ensureStarted(SOCKS_PORT)
         TunnelSocketRoute.install(if (bridgePort > 0) bridgePort else HTTP_PORT)
+        // keep the helper consistent with whatever port was actually installed above
+        mediaRoutePort = if (bridgePort > 0) bridgePort else HTTP_PORT
         AndroidUtilities.runOnUIThread {
             MessagesController.getGlobalMainSettings().edit { putBoolean("proxy_enabled", true) }
             for (a in 0 until org.telegram.messenger.UserConfig.MAX_ACCOUNT_COUNT) {
@@ -442,18 +501,45 @@ object BuiltInTunnelHelper {
         }
     }
 
-    private fun restoreProxyPref() {
-        MessagesController.getGlobalMainSettings().edit { putBoolean("proxy_enabled", proxyPrefBefore) }
+    private fun captureProxyPrefOnce() {
+        if (prefCaptured) return
+        val gs = MessagesController.getGlobalMainSettings()
+        proxyPrefBefore = if (gs.getBoolean(KEY_PREF_CAPTURED, false)) {
+            gs.getBoolean(KEY_PREF_BEFORE, false)
+        } else {
+            val before = gs.getBoolean("proxy_enabled", false)
+            gs.edit { putBoolean(KEY_PREF_BEFORE, before); putBoolean(KEY_PREF_CAPTURED, true) }
+            before
+        }
+        prefCaptured = true
     }
 
-    private fun onFailed(error: String) {
+    private fun restoreProxyPref() {
+        val gs = MessagesController.getGlobalMainSettings()
+        // only touch proxy_enabled when a tunnel session actually saved the pre-tunnel value
+        if (!prefCaptured && !gs.getBoolean(KEY_PREF_CAPTURED, false)) return
+        val before = if (prefCaptured) proxyPrefBefore else gs.getBoolean(KEY_PREF_BEFORE, false)
+        gs.edit {
+            putBoolean("proxy_enabled", before)
+            putBoolean(KEY_PREF_CAPTURED, false)
+        }
+        prefCaptured = false
+    }
+
+    private fun onFailed(error: String, generation: Long) {
+        // P1-02: a stale start thread (user disconnected or a newer start replaced it) must not
+        // flip state, touch proxies, or schedule retries.
+        if (generation != startGeneration) return
         starting = false
         engineRunning = false
         lastStatus = error
         appContext?.let { desu.inugram.helpers.network.TunnelForegroundService.refresh(it) }
         Log.e(TAG, "built-in tunnel failed: $error")
-        // helboy: tunnel is down — pull fresh community proxies so the user can still connect
-        appContext?.let { desu.inugram.helpers.network.HelboyProxyRefresher.onTunnelDown(it) }
+        // helboy: tunnel is down — refresh the community proxy LIST only when the user still wants
+        // the tunnel on. Never auto-connect to a random public proxy here (P1-02).
+        if (InuConfig.BUILT_IN_TUNNEL.value) {
+            appContext?.let { desu.inugram.helpers.network.HelboyProxyRefresher.onTunnelDown(it) }
+        }
         // entiny: tunnel failures land in the same copyable journal as everything else
         desu.inugram.helpers.diagnostics.ErrorLog.record("tunnel", error)
         // entiny: a failure right after a network transition is usually transient. Retry with
@@ -472,7 +558,7 @@ object BuiltInTunnelHelper {
                 } catch (_: InterruptedException) {
                     return@Thread
                 }
-                if (InuConfig.BUILT_IN_TUNNEL.value && !engineRunning && !starting && !restarting) start()
+                if (InuConfig.BUILT_IN_TUNNEL.value && generation == startGeneration && !engineRunning && !starting && !restarting) start()
             }.apply { isDaemon = true }.start()
             return
         }
@@ -492,6 +578,36 @@ object BuiltInTunnelHelper {
         AndroidUtilities.runOnUIThread {
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged)
         }
+    }
+
+    // helboy: the port media3/WebView should be pointed at while the tunnel is active.
+    @Volatile private var mediaRoutePort = 0
+
+    /** P1-01: point media traffic at the active tunnel route (bridge port) or clear it when off. */
+    @JvmStatic
+    fun installMediaRoute() {
+        if (!isActive()) {
+            TunnelSocketRoute.clear()
+            return
+        }
+        val bridgePort = TunnelHttpBridge.port
+        val target = if (bridgePort > 0) bridgePort else if (mediaRoutePort > 0) mediaRoutePort else HTTP_PORT
+        TunnelSocketRoute.install(target)
+    }
+
+    /**
+     * P1-05: Android 15+ calls TunnelForegroundService.onTimeout() after the dataSync 6-hour cap.
+     * Stop cleanly instead of crashing, and let the UI know so it shows the tunnel as off.
+     */
+    @JvmStatic
+    fun onForegroundServiceTimeout() {
+        Log.w(TAG, "foreground service timeout -> stopping tunnel")
+        V2RayScraper.cancelConnect()
+        InuConfig.BUILT_IN_TUNNEL.value = false
+        startGeneration++
+        stop()
+        lastStatus = "stopped: system foreground-service timeout"
+        postState()
     }
 
     // entiny: bounded history so a burst of identical state posts cannot pile up

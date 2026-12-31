@@ -18,7 +18,6 @@ import android.widget.TextView
 import androidx.media3.exoplayer.ExoPlayer
 import desu.inugram.helpers.helboy.HelboyWebViewProxy
 import desu.inugram.helpers.network.BuiltInTunnelHelper
-import desu.inugram.helpers.network.TunnelSocketRoute
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.NotificationCenter
 import org.telegram.ui.ActionBar.ActionBar
@@ -187,9 +186,8 @@ class HelboyNativePlayerActivity(
         releasePlayer()
         // tunnel may have come back (or gone away) since the last attempt — resync routing
         HelboyWebViewProxy.applyFromTunnel()
-        if (BuiltInTunnelHelper.isActive()) {
-            TunnelSocketRoute.install(BuiltInTunnelHelper.HTTP_PORT)
-        }
+        // P1-01: use the bridge's real port while the tunnel is active; clear it when off
+        BuiltInTunnelHelper.installMediaRoute()
         if (attempts >= MAX_NATIVE_ATTEMPTS) {
             switchToWebFallback()
             return
@@ -251,8 +249,10 @@ class HelboyNativePlayerActivity(
     override fun onFragmentDestroy() {
         super.onFragmentDestroy()
         NotificationCenter.getGlobalInstance().removeObserver(proxyObserver, NotificationCenter.proxySettingsChanged)
+        // P1-08: restore even when the previous value was UNSPECIFIED (-1); skipping it left the
+        // whole app stuck in sensor-landscape after closing the player.
         val act = parentActivity
-        if (act != null && previousOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
+        if (act != null) {
             act.requestedOrientation = previousOrientation
         }
         try {

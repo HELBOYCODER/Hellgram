@@ -25,11 +25,21 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 
 object TranscribeHelper {
 
     private val inFlight = ConcurrentHashMap<String, Boolean>()
     private val cancelled = ConcurrentHashMap.newKeySet<String>()
+
+    // P1-14: every transcribe() call gets a unique token. activeToken[key] is the token allowed to
+    // commit results; cancel() drops it and disconnects the in-flight HTTP connection. A worker
+    // whose token no longer matches never touches UI state or another request's in-flight flag.
+    private val requestSeq = AtomicLong(0)
+    private val activeToken = ConcurrentHashMap<String, Long>()
+    private val activeConnection = ConcurrentHashMap<Long, HttpURLConnection>()
+
+    private class CancelledException : Exception("Transcription cancelled")
 
     // entiny: dedicated thread pool avoids stalling Utilities.globalQueue during long uploads;
     // sized 4 so several voice notes pressed in a row (A-button spam) transcribe concurrently
@@ -60,6 +70,13 @@ object TranscribeHelper {
         if (messageObject == null) return
         val key = reqKey(messageObject)
         cancelled.add(key)
+        val token = activeToken.remove(key)
+        // P1-14: abort the live HTTP upload/read instead of letting a 32MB upload run to timeout
+        if (token != null) {
+            activeConnection.remove(token)?.let { conn ->
+                try { conn.disconnect() } catch (_: Throwable) {}
+            }
+        }
         if (inFlight.remove(key) != null) {
             notifyStateChange(messageObject.currentAccount, messageObject)
         }
@@ -69,7 +86,7 @@ object TranscribeHelper {
     fun shouldUseCustomTranscribe(account: Int): Boolean = InuConfig.AI_TRANSCRIBE_ENABLED.value
 
     private fun isProviderConfigured(): Boolean = when (InuConfig.AI_TRANSCRIBE_PROVIDER.value) {
-        InuConfig.TRANSCRIBE_PROVIDER_SOKHAN -> true
+        InuConfig.TRANSCRIBE_PROVIDER_SOKHAN -> InuConfig.AI_TRANSCRIBE_SOKHAN_KEY.value.isNotBlank()
         InuConfig.TRANSCRIBE_PROVIDER_CF ->
             InuConfig.AI_TRANSCRIBE_CF_ACCOUNT_ID.value.isNotBlank() && InuConfig.AI_TRANSCRIBE_CF_API_TOKEN.value.isNotBlank()
         InuConfig.TRANSCRIBE_PROVIDER_CUSTOM ->
@@ -98,8 +115,11 @@ object TranscribeHelper {
         val key = reqKey(messageObject)
         if (inFlight[key] == true) return
         cancelled.remove(key)
+        val token = requestSeq.incrementAndGet()
+        activeToken[key] = token
 
         if (!isProviderConfigured()) {
+            activeToken.remove(key, token)
             BulletinFactory.global().createSimpleBulletin(
                 R.raw.info,
                 LocaleController.getString(R.string.InuAiTranscribeNoKey)
@@ -117,36 +137,39 @@ object TranscribeHelper {
         val audioFile = resolveLocalAudio(account, messageObject)
 
         if (audioFile != null) {
-            processAudioFile(account, messageObject, audioFile)
+            processAudioFile(account, messageObject, audioFile, key, token)
         } else {
             val doc = messageObject.document
             if (doc != null) {
                 FileLoader.getInstance(account).loadFile(doc, messageObject, 1, 0)
-                pollFileDownload(account, messageObject, doc)
+                pollFileDownload(account, messageObject, doc, token)
             } else {
                 inFlight.remove(key)
+                activeToken.remove(key, token)
                 notifyStateChange(account, messageObject)
                 showError(LocaleController.getString(R.string.InuAiTranscribeErrorNoAudio))
             }
         }
     }
 
-    private fun pollFileDownload(account: Int, messageObject: MessageObject, doc: TLRPC.Document, attempts: Int = 0) {
+    private fun pollFileDownload(account: Int, messageObject: MessageObject, doc: TLRPC.Document, token: Long, attempts: Int = 0) {
         val key = reqKey(messageObject)
+        if (isCancelled(key, token)) return
         if (attempts > 60) {
             inFlight.remove(key)
+            activeToken.remove(key, token)
             notifyStateChange(account, messageObject)
             showError(LocaleController.getString(R.string.InuAiTranscribeErrorDownload))
             return
         }
 
         AndroidUtilities.runOnUIThread({
-            if (isCancelled(key)) return@runOnUIThread
+            if (isCancelled(key, token)) return@runOnUIThread
             val file = resolveLocalAudio(account, messageObject)
             if (file != null) {
-                processAudioFile(account, messageObject, file)
+                processAudioFile(account, messageObject, file, key, token)
             } else {
-                pollFileDownload(account, messageObject, doc, attempts + 1)
+                pollFileDownload(account, messageObject, doc, token, attempts + 1)
             }
         }, 500)
     }
@@ -179,11 +202,10 @@ object TranscribeHelper {
         return candidates.firstOrNull { it != null && it.exists() && it.length() > 0 }
     }
 
-    private fun processAudioFile(account: Int, messageObject: MessageObject, file: File) {
-        val key = reqKey(messageObject)
+    private fun processAudioFile(account: Int, messageObject: MessageObject, file: File, key: String, token: Long) {
         worker.execute {
             try {
-                if (isCancelled(key)) return@execute
+                if (isCancelled(key, token)) return@execute
                 if (file.length() > MAX_TRANSCRIPTION_BYTES) {
                     throw IOException(LocaleController.getString(R.string.InuAiTranscribeErrorTooLarge))
                 }
@@ -194,14 +216,16 @@ object TranscribeHelper {
                 val provider = InuConfig.AI_TRANSCRIBE_PROVIDER.value
                 val customPrompt = InuConfig.AI_TRANSCRIBE_PROMPT.value.trim()
 
-                val transcribedText = withRetry {
-                    tryProvider(provider, file, fileName, mime, customPrompt)
-                        ?: tryFallbackChain(provider, file, fileName, mime, customPrompt)
+                val transcribedText = withRetry(key, token) {
+                    val primary = tryProviderOrNull(provider, file, fileName, mime, customPrompt, key, token)
+                    if (!primary.first.isNullOrBlank()) primary.first
+                    else tryFallbackChain(provider, file, fileName, mime, customPrompt, key, token, primary.second)
                 }
 
                 AndroidUtilities.runOnUIThread {
-                    if (isCancelled(key)) return@runOnUIThread
+                    if (isCancelled(key, token)) return@runOnUIThread
                     inFlight.remove(key)
+                    activeToken.remove(key, token)
                     if (!TextUtils.isEmpty(transcribedText)) {
                         val owner = messageObject.messageOwner
                         owner.voiceTranscription = transcribedText
@@ -227,8 +251,10 @@ object TranscribeHelper {
                         showError(LocaleController.getString(R.string.InuAiTranscribeErrorEmpty))
                     }
                 }
+            } catch (e: CancelledException) {
+                return@execute
             } catch (e: Exception) {
-                if (isCancelled(key)) return@execute
+                if (isCancelled(key, token)) return@execute
                 FileLog.e("TranscribeHelper error", e)
                 desu.inugram.helpers.diagnostics.ErrorLog.record(
                     "transcribe",
@@ -236,37 +262,66 @@ object TranscribeHelper {
                     e
                 )
                 AndroidUtilities.runOnUIThread {
+                    if (isCancelled(key, token)) return@runOnUIThread
                     inFlight.remove(key)
+                    activeToken.remove(key, token)
                     notifyStateChange(account, messageObject)
                     showError(e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName)
                 }
             } finally {
-                cancelled.remove(key)
+                // close any connection this request left open and only clear state that is still ours
+                activeConnection.remove(token)?.let { conn ->
+                    try { conn.disconnect() } catch (_: Throwable) {}
+                }
+                if (activeToken.remove(key, token) || activeToken[key] == null) {
+                    cancelled.remove(key)
+                }
             }
         }
     }
 
-    // entiny: try a single provider, return null if not configured or failed
-    private fun tryProvider(provider: Int, file: File, fileName: String, mime: String, prompt: String): String? {
+    private fun registerConnection(token: Long, conn: HttpURLConnection) {
+        activeConnection.put(token, conn)?.let { old ->
+            try { old.disconnect() } catch (_: Throwable) {}
+        }
+    }
+
+    private fun unregisterConnection(token: Long, conn: HttpURLConnection) {
+        activeConnection.remove(token, conn)
+    }
+
+    // entiny: try a single provider. P1-13: TransientHttpException is rethrown so withRetry() actually
+    // retries 429/5xx instead of it being swallowed here; other failures are returned for the final
+    // error message.
+    private fun tryProviderOrNull(
+        provider: Int, file: File, fileName: String, mime: String, prompt: String, key: String, token: Long
+    ): Pair<String?, Exception?> {
+        if (isCancelled(key, token)) throw CancelledException()
         return try {
             val result = when (provider) {
-                InuConfig.TRANSCRIBE_PROVIDER_SOKHAN -> desu.inugram.helpers.stt.SokhanSttEngine.transcribe(file)
-                InuConfig.TRANSCRIBE_PROVIDER_GROQ -> transcribeGroq(file, fileName, mime, prompt)
-                InuConfig.TRANSCRIBE_PROVIDER_GEMINI -> transcribeGemini(file, mime, prompt)
-                InuConfig.TRANSCRIBE_PROVIDER_OPENAI -> transcribeOpenAI(file, fileName, mime, prompt)
-                InuConfig.TRANSCRIBE_PROVIDER_CF -> transcribeCloudflare(file, prompt)
-                InuConfig.TRANSCRIBE_PROVIDER_CUSTOM -> transcribeCustom(file, fileName, mime, prompt)
-                else -> return null
+                InuConfig.TRANSCRIBE_PROVIDER_SOKHAN -> desu.inugram.helpers.stt.SokhanSttEngine.transcribe(file) { conn ->
+                    if (conn != null) registerConnection(token, conn)
+                }
+                InuConfig.TRANSCRIBE_PROVIDER_GROQ -> transcribeGroq(file, fileName, mime, prompt, token)
+                InuConfig.TRANSCRIBE_PROVIDER_GEMINI -> transcribeGemini(file, mime, prompt, token)
+                InuConfig.TRANSCRIBE_PROVIDER_OPENAI -> transcribeOpenAI(file, fileName, mime, prompt, token)
+                InuConfig.TRANSCRIBE_PROVIDER_CF -> transcribeCloudflare(file, prompt, token)
+                InuConfig.TRANSCRIBE_PROVIDER_CUSTOM -> transcribeCustom(file, fileName, mime, prompt, token)
+                else -> return null to null
             }
-            result?.takeIf { it.isNotBlank() }
+            result?.takeIf { it.isNotBlank() } to null
+        } catch (e: TransientHttpException) {
+            throw e
         } catch (e: Exception) {
             FileLog.e("TranscribeHelper fallback: provider $provider failed", e)
-            null
+            null to e
         }
     }
 
     // entiny: when primary provider fails, try remaining providers in priority order
-    private fun tryFallbackChain(primary: Int, file: File, fileName: String, mime: String, prompt: String): String {
+    private fun tryFallbackChain(
+        primary: Int, file: File, fileName: String, mime: String, prompt: String, key: String, token: Long, primaryError: Exception?
+    ): String {
         val fallbackOrder = listOf(
             InuConfig.TRANSCRIBE_PROVIDER_GROQ,
             InuConfig.TRANSCRIBE_PROVIDER_GEMINI,
@@ -275,17 +330,26 @@ object TranscribeHelper {
             InuConfig.TRANSCRIBE_PROVIDER_CUSTOM,
             InuConfig.TRANSCRIBE_PROVIDER_SOKHAN
         )
+        var lastError: Exception? = primaryError
         for (fb in fallbackOrder) {
             if (fb == primary) continue
             if (!isProviderConfiguredFor(fb)) continue
-            val result = tryProvider(fb, file, fileName, mime, prompt)
-            if (!result.isNullOrBlank()) return result
+            if (isCancelled(key, token)) throw CancelledException()
+            val result = tryProviderOrNull(fb, file, fileName, mime, prompt, key, token)
+            val text = result.first
+            if (!text.isNullOrBlank()) return text
+            if (result.second != null) lastError = result.second
+        }
+        // P1-13: report the real failure instead of always claiming no provider is configured
+        val cause = lastError
+        if (cause != null) {
+            throw IOException("Transcription failed: ${cause.message ?: cause.javaClass.simpleName}", cause)
         }
         throw IOException("No transcription provider is configured. Add an API key in Settings → AI → AI Providers.")
     }
 
     private fun isProviderConfiguredFor(provider: Int): Boolean = when (provider) {
-        InuConfig.TRANSCRIBE_PROVIDER_SOKHAN -> true
+        InuConfig.TRANSCRIBE_PROVIDER_SOKHAN -> InuConfig.AI_TRANSCRIBE_SOKHAN_KEY.value.isNotBlank()
         InuConfig.TRANSCRIBE_PROVIDER_GROQ -> InuConfig.AI_PROVIDER_GROQ_KEY.value.isNotBlank()
         InuConfig.TRANSCRIBE_PROVIDER_GEMINI -> InuConfig.AI_PROVIDER_GEMINI_KEY.value.isNotBlank()
         InuConfig.TRANSCRIBE_PROVIDER_OPENAI -> InuConfig.AI_PROVIDER_OPENAI_KEY.value.isNotBlank()
@@ -295,9 +359,10 @@ object TranscribeHelper {
         else -> false
     }
 
-    private fun <T> withRetry(block: () -> T): T {
+    private fun <T> withRetry(key: String, token: Long, block: () -> T): T {
         var attempt = 0
         while (true) {
+            if (isCancelled(key, token)) throw CancelledException()
             try {
                 return block()
             } catch (e: TransientHttpException) {
@@ -315,7 +380,8 @@ object TranscribeHelper {
 
     private fun languageHint(): String = InuConfig.AI_TRANSCRIBE_LANGUAGE.value.trim()
 
-    private fun isCancelled(key: String): Boolean = cancelled.contains(key)
+    private fun isCancelled(key: String, token: Long): Boolean =
+        activeToken[key] != token || cancelled.contains(key)
 
     private fun notifyStateChange(account: Int, messageObject: MessageObject) {
         AndroidUtilities.runOnUIThread {
@@ -367,7 +433,7 @@ object TranscribeHelper {
         }
     }
 
-    private fun transcribeGroq(file: File, fileName: String, mime: String, prompt: String): String {
+    private fun transcribeGroq(file: File, fileName: String, mime: String, prompt: String, token: Long): String {
         val apiKey = InuConfig.AI_PROVIDER_GROQ_KEY.value.trim()
         val url = "https://api.groq.com/openai/v1/audio/transcriptions"
         val parts = mutableMapOf(
@@ -379,7 +445,7 @@ object TranscribeHelper {
         languageHint().takeIf { it.isNotBlank() }?.let { parts["language"] = it }
 
         val headers = mapOf("Authorization" to "Bearer $apiKey")
-        val resp = postMultipart(url, headers, parts, "file", fileName, mime, file)
+        val resp = postMultipart(url, headers, parts, "file", fileName, mime, file, token)
         val json = JSONObject(resp)
         if (json.has("error")) {
             throw IOException(json.getJSONObject("error").optString("message", "Groq error"))
@@ -387,7 +453,7 @@ object TranscribeHelper {
         return json.optString("text", "").trim()
     }
 
-    private fun transcribeOpenAI(file: File, fileName: String, mime: String, prompt: String): String {
+    private fun transcribeOpenAI(file: File, fileName: String, mime: String, prompt: String, token: Long): String {
         val apiKey = InuConfig.AI_PROVIDER_OPENAI_KEY.value.trim()
         val url = "https://api.openai.com/v1/audio/transcriptions"
         val parts = mutableMapOf(
@@ -399,7 +465,7 @@ object TranscribeHelper {
         languageHint().takeIf { it.isNotBlank() }?.let { parts["language"] = it }
 
         val headers = mapOf("Authorization" to "Bearer $apiKey")
-        val resp = postMultipart(url, headers, parts, "file", fileName, mime, file)
+        val resp = postMultipart(url, headers, parts, "file", fileName, mime, file, token)
         val json = JSONObject(resp)
         if (json.has("error")) {
             throw IOException(json.getJSONObject("error").optString("message", "OpenAI error"))
@@ -407,7 +473,7 @@ object TranscribeHelper {
         return json.optString("text", "").trim()
     }
 
-    private fun transcribeCustom(file: File, fileName: String, mime: String, prompt: String): String {
+    private fun transcribeCustom(file: File, fileName: String, mime: String, prompt: String, token: Long): String {
         var rawUrl = InuConfig.AI_TRANSCRIBE_CUSTOM_URL.value.trim()
         if (rawUrl.isEmpty()) throw IOException("Custom endpoint URL is empty")
         if (!rawUrl.endsWith("/audio/transcriptions")) {
@@ -426,7 +492,7 @@ object TranscribeHelper {
         val headers = mutableMapOf<String, String>()
         if (apiKey.isNotBlank()) headers["Authorization"] = "Bearer $apiKey"
 
-        val resp = postMultipart(rawUrl, headers, parts, "file", fileName, mime, file)
+        val resp = postMultipart(rawUrl, headers, parts, "file", fileName, mime, file, token)
         val json = JSONObject(resp)
         if (json.has("error")) {
             throw IOException(json.getJSONObject("error").optString("message", "Custom API error"))
@@ -434,7 +500,7 @@ object TranscribeHelper {
         return json.optString("text", "").trim()
     }
 
-    private fun transcribeGemini(file: File, mime: String, prompt: String): String {
+    private fun transcribeGemini(file: File, mime: String, prompt: String, token: Long): String {
         if (file.length() > MAX_INLINE_AUDIO_BYTES) {
             throw IOException(LocaleController.formatString(R.string.InuAiTranscribeErrorTooLargeInline, "Gemini"))
         }
@@ -463,6 +529,7 @@ object TranscribeHelper {
             setChunkedStreamingMode(0)
             setRequestProperty("Content-Type", "application/json")
         }
+        registerConnection(token, conn)
 
         val head = "{\"contents\":[{\"parts\":[" +
             JSONObject().put("text", instruction).toString() +
@@ -478,6 +545,7 @@ object TranscribeHelper {
         val code = conn.responseCode
         val resp = (if (code in 200..299) conn.inputStream else conn.errorStream)
             ?.bufferedReader()?.use { it.readText() } ?: ""
+        unregisterConnection(token, conn)
         conn.disconnect()
 
         if (code !in 200..299) throw geminiError(code, resp)
@@ -566,7 +634,7 @@ object TranscribeHelper {
     // entiny: only standard whisper models accept raw binary; others require Base64 JSON payload
     private val CF_BINARY_MODELS = setOf("@cf/openai/whisper", "@cf/openai/whisper-tiny-en")
 
-    private fun transcribeCloudflare(file: File, prompt: String): String {
+    private fun transcribeCloudflare(file: File, prompt: String, token: Long): String {
         val accountId = InuConfig.AI_TRANSCRIBE_CF_ACCOUNT_ID.value.trim()
         val apiToken = InuConfig.AI_TRANSCRIBE_CF_API_TOKEN.value.trim()
         if (accountId.isEmpty() || apiToken.isEmpty()) {
@@ -588,6 +656,7 @@ object TranscribeHelper {
             setRequestProperty("Authorization", "Bearer $apiToken")
             setRequestProperty("Content-Type", if (binary) "application/octet-stream" else "application/json")
         }
+        registerConnection(token, conn)
         if (binary) {
             FileInputStream(file).use { input ->
                 conn.outputStream.use { output -> input.copyTo(output) }
@@ -607,6 +676,7 @@ object TranscribeHelper {
         val retryAfter = retryAfterMs(conn)
         val resp = (if (code in 200..299) conn.inputStream else conn.errorStream)
             ?.bufferedReader()?.use { it.readText() } ?: ""
+        unregisterConnection(token, conn)
         conn.disconnect()
 
         if (code !in 200..299) {
@@ -631,7 +701,8 @@ object TranscribeHelper {
         fileField: String,
         fileName: String,
         fileMime: String,
-        file: File
+        file: File,
+        token: Long
     ): String {
         val boundary = "Boundary-" + UUID.randomUUID().toString()
         val lineEnd = "\r\n"
@@ -647,6 +718,7 @@ object TranscribeHelper {
             setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
             for ((k, v) in headers) setRequestProperty(k, v)
         }
+        registerConnection(token, conn)
 
         conn.outputStream.buffered().use { out ->
             for ((k, v) in parts) {
@@ -666,6 +738,7 @@ object TranscribeHelper {
         val retryAfter = retryAfterMs(conn)
         val resp = (if (code in 200..299) conn.inputStream else conn.errorStream)
             ?.bufferedReader()?.use { it.readText() } ?: ""
+        unregisterConnection(token, conn)
         conn.disconnect()
 
         if (code !in 200..299) {

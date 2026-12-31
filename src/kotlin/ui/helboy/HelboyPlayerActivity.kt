@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.TextureView
@@ -29,7 +30,6 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import desu.inugram.helpers.network.BuiltInTunnelHelper
-import desu.inugram.helpers.network.TunnelSocketRoute
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.NotificationCenter
@@ -58,6 +58,13 @@ class HelboyPlayerActivity(
     private val channelId: String = "",
 ) : BaseFragment() {
 
+    companion object {
+        private const val TAG = "InuHelboyPlayer"
+        private const val MAX_RETRY_ATTEMPTS = 6
+        private const val STABLE_PLAY_MS = 10_000L
+        private val SPEEDS = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+    }
+
     private var root: FrameLayout? = null
     private var textureView: TextureView? = null
     private var player: ExoPlayer? = null
@@ -85,6 +92,8 @@ class HelboyPlayerActivity(
     private var speedIndex = 2 // 1.0x
     private var retryAttempts = 0
     private var retryPending = false
+    private var retryRunnable: Runnable? = null
+    private var readySince = 0L
     private var lastErrorText: String? = null
     private var hideControlsRunnable: Runnable? = null
     private var userPaused = false
@@ -244,12 +253,17 @@ class HelboyPlayerActivity(
     private fun buildPlayer() {
         val context = root?.context ?: return
         retryPending = false
+        retryRunnable?.let { AndroidUtilities.cancelRunOnUIThread(it) }
+        retryRunnable = null
+        readySince = 0L
         lastRebuildAt = SystemClock.elapsedRealtime()
         if (player != null) releasePlayer()
         showStatus(lastErrorText)
         progress?.visibility = View.VISIBLE
 
-        TunnelSocketRoute.install(BuiltInTunnelHelper.HTTP_PORT)
+        // P1-01: only route media through the tunnel while it is active, and use the bridge's
+        // real port — never overwrite it with HTTP_PORT.
+        BuiltInTunnelHelper.installMediaRoute()
 
         val cookieManager = CookieManager()
         cookieManager.setCookiePolicy(CookiePolicy.ACCEPT_ORIGINAL_SERVER)
@@ -287,7 +301,9 @@ class HelboyPlayerActivity(
             override fun onPlaybackStateChanged(state: Int) {
                 progress?.visibility = if (state == Player.STATE_READY) View.GONE else View.VISIBLE
                 if (state == Player.STATE_READY) {
-                    retryAttempts = 0
+                    // P1-06: the retry budget is only refunded after STABLE_PLAY_MS of playback
+                    // (see onPlayerError), so a flapping stream cannot retry forever.
+                    if (readySince == 0L) readySince = SystemClock.elapsedRealtime()
                     lastErrorText = null
                     showStatus(null)
                     liveBadge?.visibility = View.VISIBLE
@@ -332,6 +348,14 @@ class HelboyPlayerActivity(
             .build(), true)
         p.volume = if (muted) 0f else 1f
         p.setHandleAudioBecomingNoisy(true)
+        // reapply user choices after a reconnect rebuild (speed / subtitles used to reset to defaults)
+        p.setPlaybackSpeed(SPEEDS[speedIndex])
+        trackSelector?.let { ts ->
+            ts.setParameters(
+                ts.buildUponParameters()
+                    .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT, !subtitlesOn)
+            )
+        }
         p.playWhenReady = !userPaused
         p.prepare()
         player = p
@@ -394,7 +418,7 @@ class HelboyPlayerActivity(
     private fun showSpeedMenu(anchor: View) {
         performHaptic()
         val popup = PopupMenu(getContext(), anchor)
-        val speeds = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+        val speeds = SPEEDS
         speeds.forEachIndexed { i, s ->
             popup.menu.add(0, i, i, if (s == 1f) LocaleController.getString(R.string.InuHelboySpeed) + ": 1x" else "${s}x")
         }
@@ -507,16 +531,32 @@ class HelboyPlayerActivity(
 
     private fun scheduleRetry() {
         if (retryPending) return
+        // refund the retry budget only after a stable playback window (>= STABLE_PLAY_MS)
+        val now = SystemClock.elapsedRealtime()
+        if (readySince > 0L && now - readySince >= STABLE_PLAY_MS) retryAttempts = 0
+        readySince = 0L
+        if (retryAttempts >= MAX_RETRY_ATTEMPTS) {
+            // P1-06: final error state — stop the infinite reconnect loop
+            retryPending = false
+            progress?.visibility = View.GONE
+            showStatus(LocaleController.getString(R.string.InuHelboyRetryFailed))
+            return
+        }
         retryPending = true
         retryAttempts++
         val delay = longArrayOf(2, 4, 8, 15, 30, 30)[(retryAttempts - 1).coerceAtMost(5)]
-        showStatus("Reconnecting… ($retryAttempts) in ${delay}s")
-        AndroidUtilities.runOnUIThread({
+        showStatus(
+            LocaleController.formatString(R.string.InuHelboyReconnecting, retryAttempts) + " · ${delay}s"
+        )
+        val r = Runnable {
+            retryRunnable = null
             if (retryPending) {
                 releasePlayer()
                 buildPlayer()
             }
-        }, delay * 1000)
+        }
+        retryRunnable = r
+        AndroidUtilities.runOnUIThread(r, delay * 1000)
     }
 
     private fun performHaptic() {
@@ -525,20 +565,23 @@ class HelboyPlayerActivity(
 
     private fun releasePlayer() {
         AndroidUtilities.cancelRunOnUIThread(updateRunnable)
-        try { player?.setVideoTextureView(null) } catch (_: Throwable) {}
         val p = player
         player = null
-        if (p != null) Thread {
-            try { p.stop() } catch (_: Throwable) {}
-            try { p.release() } catch (_: Throwable) {}
-        }.start()
+        if (p != null) {
+            try { p.setVideoTextureView(null) } catch (t: Throwable) { Log.w(TAG, "detach texture failed", t) }
+            // P1-07: ExoPlayer must be torn down on the thread that created it (main). The old
+            // background-thread release threw IllegalStateException which was swallowed, leaking
+            // decoders and causing double audio.
+            try { p.stop() } catch (t: Throwable) { Log.w(TAG, "player stop failed", t) }
+            try { p.release() } catch (t: Throwable) { Log.w(TAG, "player release failed", t) }
+        }
     }
 
     private fun enterPip() {
         performHaptic()
         try {
             desu.inugram.ui.helboy.HelboyPipActivity.launch(parentActivity ?: return, streamUrl, titleText?.toString() ?: "")
-            // hand playback over to the floating window (surface detached, released off the UI thread)
+            // hand playback over to the floating window (player released on the main thread)
             releasePlayer()
             finishFragment()
         } catch (_: Throwable) {
@@ -561,29 +604,30 @@ class HelboyPlayerActivity(
     override fun onFragmentDestroy() {
         super.onFragmentDestroy()
         NotificationCenter.getGlobalInstance().removeObserver(proxyObserver, NotificationCenter.proxySettingsChanged)
-        val act = parentActivity
-        if (act != null && previousOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
-            act.requestedOrientation = previousOrientation
-        }
+        retryPending = false
+        retryRunnable?.let { AndroidUtilities.cancelRunOnUIThread(it) }
+        retryRunnable = null
+        AndroidUtilities.cancelRunOnUIThread(updateRunnable)
         try {
             parentActivity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } catch (_: Exception) {
         }
-        // entiny: detach the surface before releasing — TextureView.release() on the main
-        // thread during fragment teardown blocks on the EGL mutex (measured ANR) and janks
-        // the next screen to white on slower GPUs.
-        try { player?.setVideoTextureView(null) } catch (_: Throwable) {}
         val p = player
         player = null
         textureView = null
         trackSelector = null
         root = null
         if (p != null) {
-            AndroidUtilities.runOnUIThread({}) // ensure ordering with pending UI runnables
-            Thread {
-                try { p.stop() } catch (_: Throwable) {}
-                try { p.release() } catch (_: Throwable) {}
-            }.start()
+            try { p.setVideoTextureView(null) } catch (t: Throwable) { Log.w(TAG, "detach texture failed", t) }
+            // P1-07: release on the main thread (the player's application thread)
+            try { p.stop() } catch (t: Throwable) { Log.w(TAG, "player stop failed", t) }
+            try { p.release() } catch (t: Throwable) { Log.w(TAG, "player release failed", t) }
+        }
+        // P1-08: restore the previous orientation even when it was UNSPECIFIED (-1); the old
+        // guard skipped the restore in the common case and left the whole app stuck in landscape.
+        val act = parentActivity
+        if (act != null) {
+            act.requestedOrientation = previousOrientation
         }
     }
 }

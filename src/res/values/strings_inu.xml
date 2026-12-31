@@ -1577,7 +1577,7 @@
     <string name="InuHelboyAddFavorite">Add to favorites</string>
     <string name="InuHelboyRemoveFavorite">Remove from favorites</string>
         <string name="InuHelboyOnline">Online</string>
-    <string name="InuHelboyOffline">قطع</string>
+    <string name="InuHelboyOffline">Offline</string>
     <string name="InuHelboyQualityAuto">Auto</string>
     <string name="InuProxyFetching">Fetching newest proxies…</string>
     <string name="InuProxyFetchDone">%d newest proxies added — tap one to connect</string>
@@ -1586,6 +1586,9 @@
     <string name="InuHelboySpeed">Speed</string>
     <string name="InuHelboySubtitles">Subtitles</string>
     <string name="InuHelboyNativePlayer">Play with native player</string>
+    <string name="InuHelboyRetryFailed">Connection failed. Close the player and try again.</string>
+    <string name="InuHelboyReconnecting">Reconnecting… (attempt %1$d)</string>
+    <string name="InuHelboySslError">Secure connection failed: the host certificate is not valid.</string>
 <string name="InuHelboyNoFavorites">You have no favorite channels yet</string>
     <string name="InuTunnelConnect">Connect</string>
     <string name="InuTunnelDisconnect">Disconnect</string>

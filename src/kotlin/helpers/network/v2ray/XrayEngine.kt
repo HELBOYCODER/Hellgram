@@ -13,6 +13,7 @@ import java.net.Proxy
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 // entiny: Xray-core runs as a child process (libxray.so in the native lib dir); Telegram talks to its local SOCKS5/HTTP inbounds
@@ -32,13 +33,30 @@ object XrayEngine {
             true
         }
 
+        // P1-04: graceful stop first, then force-kill so ports 1819/1820 are never left locked
+        // by a wedged child. Callers run this off the main thread (see BuiltInTunnelHelper).
         fun stop() {
-            try { process.destroy() } catch (_: Throwable) {}
-            val deadline = SystemClock.elapsedRealtime() + 1500
-            while (alive() && SystemClock.elapsedRealtime() < deadline) {
-                try { Thread.sleep(40) } catch (_: InterruptedException) { break }
+            try {
+                process.destroy()
+            } catch (t: Throwable) {
+                Log.w(TAG, "xray destroy failed", t)
             }
-            try { configFile.delete() } catch (_: Throwable) {}
+            try {
+                if (!process.waitFor(800, TimeUnit.MILLISECONDS)) {
+                    Log.w(TAG, "xray on $socksPort did not exit in 800ms — forcing kill")
+                    process.destroyForcibly()
+                    if (!process.waitFor(800, TimeUnit.MILLISECONDS)) {
+                        Log.w(TAG, "xray on $socksPort still alive after destroyForcibly")
+                    }
+                }
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                try { process.destroyForcibly() } catch (_: Throwable) {}
+            } catch (t: Throwable) {
+                Log.w(TAG, "waiting for xray exit failed", t)
+            } finally {
+                try { configFile.delete() } catch (_: Throwable) {}
+            }
             Log.i(TAG, "xray on $socksPort stopped")
         }
     }

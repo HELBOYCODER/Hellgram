@@ -394,6 +394,11 @@ object InuConfig {
     @JvmField
     val BUILT_IN_TUNNEL_SEEN = StringItem("built_in_tunnel_seen", "", exportable = false)
 
+    // helboy: opt-in only — when false (default) a tunnel failure never auto-connects the user to a
+    // random public MTProto proxy; fresh community proxies are only merged into the proxy list.
+    @JvmField
+    val HELBOY_AUTO_CONNECT_FRESH_PROXY = BoolItem("helboy_auto_connect_fresh_proxy", false)
+
     @JvmField
     val HELBOY_TV = BoolItem("helboy_tv", false)
 
@@ -674,6 +679,11 @@ object InuConfig {
 
     @JvmField
     val AI_TRANSCRIBE_PROVIDER = IntItem("ai_transcribe_provider", TRANSCRIBE_PROVIDER_SOKHAN)
+
+    // security: no Google Speech API key is shipped in the APK any more. Sokhan STT needs a key the
+    // user supplies here (Settings → AI → AI Providers → Sokhan); empty means "not configured".
+    @JvmField
+    val AI_TRANSCRIBE_SOKHAN_KEY = StringItem("ai_transcribe_sokhan_key", "", exportable = false)
 
     @JvmField
     val AI_TRANSCRIBE_GROQ_KEY = StringItem("ai_transcribe_groq_key", "", exportable = false)
@@ -1494,6 +1504,10 @@ object InuConfig {
 
     @JvmField
     val MAP_PREVIEW_PROVIDER = MapPreviewProviderItem()
+
+    // security: Google Maps preview key is user-supplied at runtime; no key literal lives in source.
+    @JvmField
+    val MAPS_API_KEY = StringItem("maps_api_key", "", exportable = false)
 
     class UpdatesEnabledItem : BoolItem("updates_enabled", true, exportable = false) {
         override fun read(prefs: SharedPreferences): Boolean {

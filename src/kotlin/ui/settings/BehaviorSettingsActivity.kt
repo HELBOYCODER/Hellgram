@@ -1,6 +1,7 @@
 package desu.inugram.ui.settings
 
 import android.os.Build
+import android.text.InputType
 import android.view.View
 import desu.inugram.InuConfig
 import desu.inugram.SearchRegistry
@@ -273,6 +274,23 @@ class BehaviorSettingsActivity : SettingsPageActivity() {
                 }
             )
         )
+        if (InuConfig.MAP_PREVIEW_PROVIDER.value == InuConfig.MapPreviewProviderItem.GOOGLE) {
+            // security: the Google Maps key is user-supplied; no key literal ships in the APK
+            val ctx = context
+            if (ctx != null) {
+                items.add(
+                    UItem.asCustom(
+                        InuUtils.generateId(),
+                        AiServiceFieldCell(
+                            ctx,
+                            LocaleController.getString(R.string.InuAiApiKeyHint),
+                            InuConfig.MAPS_API_KEY.value,
+                            InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                        ) { InuConfig.MAPS_API_KEY.value = it }
+                    )
+                )
+            }
+        }
         items.add(UItem.asShadow(null))
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuMiscellaneous)))

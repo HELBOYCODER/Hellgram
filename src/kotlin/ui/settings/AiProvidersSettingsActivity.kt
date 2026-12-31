@@ -91,7 +91,9 @@ class AiProvidersSettingsActivity : SettingsPageActivity() {
         items.add(
             UItem.asCheck(ACTIVE_VOICE_BASE + meta.id, LocaleController.getString(R.string.InuAiProvidersActiveForVoice)).also { it.checked = voiceOn }
         )
-        items.add(UItem.asShadow("سخن (Sokhan): تبدیل آنلاین صوت به متن بر پایه گوگل — کاملاً رایگان و بدون نیاز به کلید"))
+        // security: Sokhan talks to Google's speech API with the user's own key — no shared key is shipped
+        keyField(items, R.string.InuAiApiKeyHint, InuConfig.AI_TRANSCRIBE_SOKHAN_KEY.value) { InuConfig.AI_TRANSCRIBE_SOKHAN_KEY.value = it }
+        items.add(UItem.asShadow("سخن (Sokhan): تبدیل آنلاین صوت به متن بر پایه گوگل — کلید Google Speech API خودتان را اینجا وارد کنید."))
     }
 
     private fun addNamedProviderBlock(items: ArrayList<UItem>, meta: ProviderMeta, chatOn: Boolean, voiceOn: Boolean) {

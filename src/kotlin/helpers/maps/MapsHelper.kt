@@ -34,10 +34,27 @@ object MapsHelper {
         else -> stock
     }
 
+    @JvmStatic
     fun syncMapProvider(messagesController: MessagesController) {
-        messagesController.mapProvider = overrideMapProvider(messagesController.mainSettings.getInt("mapProvider", 0));
-        if (messagesController.mapProvider == 101) {
-            messagesController.mapKey = "AIzaSyA81BteNJiB2NZoAJzDV4A-dR4tAqWsYuU" // entinygram google maps api key
+        val requested = overrideMapProvider(messagesController.mainSettings.getInt("mapProvider", 0))
+        if (requested == 101) {
+            // security: the Google Maps key is no longer hardcoded in source (the old key is in
+            // public git history and must be rotated in Google Cloud Console). Use the user's own
+            // key from Settings → Behavior → Map preview provider → Google; without one fall back
+            // to the default provider instead of shipping a shared key.
+            val key = InuConfig.MAPS_API_KEY.value.trim()
+            if (key.isEmpty()) {
+                messagesController.mapProvider = 0
+                desu.inugram.helpers.diagnostics.ErrorLog.record(
+                    "maps",
+                    "Google map preview selected but no Maps API key is configured — using the default map provider"
+                )
+                return
+            }
+            messagesController.mapProvider = 101
+            messagesController.mapKey = key
+            return
         }
+        messagesController.mapProvider = requested
     }
 }
