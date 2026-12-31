@@ -147,10 +147,11 @@ jobs:
           test "$EXT_DISPLAY" = "Hellgram Live Island"
 
           echo "== Telegram channel URL compiled into binary =="
-          if ! strings "$APP/HellboyTV" | grep -Fq "https://t.me/hell_coder"; then
+          strings -a "$APP/HellboyTV" > "$RUNNER_TEMP/app_strings.txt"
+          grep -F "https://t.me/hell_coder" "$RUNNER_TEMP/app_strings.txt" > /dev/null || {
             echo "::error::Official Telegram channel URL is missing from the app binary"
             exit 1
-          fi
+          }
           echo "https://t.me/hell_coder found in HellboyTV binary"
 
       - name: Package unsigned IPA
