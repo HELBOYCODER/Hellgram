@@ -9,8 +9,12 @@ struct PlayerScreen: View {
     @StateObject private var model = PlayerViewModel()
 
     @State private var showControls = true
-    @State private var gravity: AVLayerVideoGravity = .resizeAspect
+    @State private var fillScreen = false
     @State private var islandToast: String?
+
+    private var gravity: AVLayerVideoGravity {
+        fillScreen ? .resizeAspectFill : .resizeAspect
+    }
 
     var body: some View {
         ZStack {
@@ -152,9 +156,9 @@ struct PlayerScreen: View {
                 .buttonStyle(.plain)
 
                 Button {
-                    gravity = gravity == .resizeAspect ? .resizeAspectFill : .resizeAspect
+                    fillScreen.toggle()
                 } label: {
-                    Image(systemName: gravity == .resizeAspect ? "rectangle.arrowtriangle.2.outward" : "rectangle.arrowtriangle.2.inward")
+                    Image(systemName: fillScreen ? "rectangle.arrowtriangle.2.inward" : "rectangle.arrowtriangle.2.outward")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(.white)
                         .frame(width: 34, height: 34)
