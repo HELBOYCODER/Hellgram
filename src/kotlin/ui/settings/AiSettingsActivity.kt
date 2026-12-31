@@ -33,14 +33,6 @@ class AiSettingsActivity : SettingsPageActivity() {
                 activeProvidersSummary()
             )
         )
-        items.add(
-            mkTwoLineCheckItem(
-                TOGGLE_TRANSCRIBE_ENABLED,
-                R.string.InuAiTranscribe,
-                R.string.InuAiTranscribeInfo,
-                InuConfig.AI_TRANSCRIBE_ENABLED.value
-            )
-        )
         val composeConfigured = hasComposeCredentials()
         items.add(
             mkTwoLineCheckItem(
@@ -125,9 +117,6 @@ class AiSettingsActivity : SettingsPageActivity() {
             TOGGLE_AI_SUMMARY -> {
                 (view as? NotificationsCheckCell)?.isChecked = InuConfig.AI_SUMMARY_ENABLED.toggle()
             }
-            TOGGLE_TRANSCRIBE_ENABLED -> {
-                (view as? NotificationsCheckCell)?.isChecked = InuConfig.AI_TRANSCRIBE_ENABLED.toggle()
-            }
             BUTTON_AI_ROLE -> presentFragment(AiRolesSettingsActivity())
 
             BUTTON_ERROR_LOG -> desu.inugram.helpers.diagnostics.ErrorLog.showReport()
@@ -146,11 +135,8 @@ class AiSettingsActivity : SettingsPageActivity() {
         }
     }
 
-    private fun activeProvidersSummary(): String {
-        val chatName = AiComposeHelper.providerDisplayName(InuConfig.AI_CHAT_ACTIVE_PROVIDER.value)
-        val voiceName = AiComposeHelper.providerDisplayName(InuConfig.AI_TRANSCRIBE_PROVIDER.value)
-        return if (chatName == voiceName) chatName else "$chatName • $voiceName"
-    }
+    private fun activeProvidersSummary(): String =
+        AiComposeHelper.providerDisplayName(InuConfig.AI_CHAT_ACTIVE_PROVIDER.value)
 
     private fun hasComposeCredentials(): Boolean {
         val endpoint = AiComposeHelper.activeEndpoint()
@@ -162,7 +148,6 @@ class AiSettingsActivity : SettingsPageActivity() {
 
     companion object {
         private val BUTTON_PROVIDERS = InuUtils.generateId()
-        private val TOGGLE_TRANSCRIBE_ENABLED = InuUtils.generateId()
         private val BUTTON_AI_EDITOR = InuUtils.generateId()
         private val TOGGLE_AI_SUMMARY = InuUtils.generateId()
         private val BUTTON_AI_ROLE = InuUtils.generateId()
@@ -180,7 +165,6 @@ class AiSettingsActivity : SettingsPageActivity() {
             factory = ::AiSettingsActivity,
             entries = listOf(
                 SearchRegistry.Entry("ai-providers", R.string.InuAiProvidersTitle, BUTTON_PROVIDERS),
-                SearchRegistry.Entry("ai-transcribe-enabled", R.string.InuAiTranscribe, TOGGLE_TRANSCRIBE_ENABLED),
                 SearchRegistry.Entry("ai-editor-button", R.string.InuHideAiEditor, BUTTON_AI_EDITOR),
                 SearchRegistry.Entry("ai-summary", R.string.InuAiSummary, TOGGLE_AI_SUMMARY),
                 SearchRegistry.Entry("ai-role", R.string.InuAiRoles, BUTTON_AI_ROLE),

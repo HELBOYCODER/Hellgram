@@ -56,7 +56,7 @@ our own layer on top of the inugram patchset: restricted Telegram features, priv
 - 📡 allow screenshots and screen recording in protected windows, secret chats, expiring media, and protected stories
 - 📡 **hide screenshot notifications**: taking a screenshot in a secret chat no longer alerts the other person
 - 📡 copy text and select messages in protected chats when restricted forwarding bypass is enabled
-- 📡 **local Telegram Premium**: unlock client-side premium UI and limits (badges, custom icons, emoji statuses, translation bar, reactions, animations, and transcription)
+- 📡 **local Telegram Premium**: unlock client-side premium UI and limits (badges, custom icons, emoji statuses, translation bar, reactions, and animations)
 - 📡 **local custom emoji**: send Premium custom emoji without Premium via fallback links
 - 📡 **content protection & forward bypass**:
   - **save any story**: direct download of any story to gallery, bypassing restrictions
@@ -67,7 +67,6 @@ our own layer on top of the inugram patchset: restricted Telegram features, priv
 - 📡 **auto-translate every chat**: chat translation on by default everywhere with per-dialog exception memory - *inspired by [OwlGram](https://github.com/OwlGramDev/OwlGram)*
 - 📡 **LLM translation with conversation context**: feeds recent chat messages as context for improved accuracy, gender, and tone, with temperature control
 - 📡 **translate before sending & input actions**: 3-dots menu on input field with instant draft translation, link preview toggle, find & replace text dialog, and attachment picker, plus text selection translation
-- 📡 **free voice transcription**: transcribe voice notes and video messages via Groq Whisper, Gemini Flash, OpenAI, or Cloudflare AI without Premium
 - 📡 **official-app emulation** (APP_ID 4): direct purchases and premium checkout without official app blocks
 - 📡 **unlimited limits override**: locally raise Telegram's pin, favorites, and folder ceilings without server sync reverts
 - 📡 **skip login code countdown**: tap the countdown timer on the login screen to request a new code immediately - *inspired by [NiagramX](https://github.com/HSSkyBoy/NiagramX)*

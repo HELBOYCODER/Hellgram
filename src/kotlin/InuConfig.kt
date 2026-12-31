@@ -589,7 +589,7 @@ object InuConfig {
     val AI_COMPOSE_ENABLED = BoolItem("ai_compose_enabled", false)
 
     @JvmField
-    val AI_CHAT_ACTIVE_PROVIDER = IntItem("ai_chat_active_provider", TRANSCRIBE_PROVIDER_GEMINI)
+    val AI_CHAT_ACTIVE_PROVIDER = IntItem("ai_chat_active_provider", AI_PROVIDER_GEMINI)
 
     @JvmField
     val AI_PROVIDER_GROQ_KEY = StringItem("ai_provider_groq_key", "", exportable = false)
@@ -608,15 +608,6 @@ object InuConfig {
 
     @JvmField
     val AI_CHAT_OPENAI_MODEL = StringItem("ai_chat_openai_model", "gpt-4o-mini", exportable = false)
-
-    @JvmField
-    val AI_SAME_MODEL_GROQ = BoolItem("ai_same_model_groq", true)
-
-    @JvmField
-    val AI_SAME_MODEL_GEMINI = BoolItem("ai_same_model_gemini", true)
-
-    @JvmField
-    val AI_SAME_MODEL_OPENAI = BoolItem("ai_same_model_openai", true)
 
     @JvmField
     val AI_CHAT_OPENROUTER_KEY = StringItem("ai_chat_openrouter_key", "", exportable = false)
@@ -666,69 +657,11 @@ object InuConfig {
     @JvmField
     val AI_TEMPERATURE = FloatItem("ai_temperature", 1.0f)
 
-    const val TRANSCRIBE_PROVIDER_SOKHAN = 0
-    const val TRANSCRIBE_PROVIDER_GROQ = 1
-    const val TRANSCRIBE_PROVIDER_GEMINI = 2
-    const val TRANSCRIBE_PROVIDER_OPENAI = 3
-    const val TRANSCRIBE_PROVIDER_CF = 4
-    const val TRANSCRIBE_PROVIDER_CUSTOM = 5
+    const val AI_PROVIDER_GROQ = 1
+    const val AI_PROVIDER_GEMINI = 2
+    const val AI_PROVIDER_OPENAI = 3
+    const val AI_PROVIDER_CUSTOM = 5
     const val AI_PROVIDER_OPENROUTER = 6
-
-    @JvmField
-    val AI_TRANSCRIBE_ENABLED = BoolItem("ai_transcribe_enabled", true)
-
-    @JvmField
-    val AI_TRANSCRIBE_PROVIDER = IntItem("ai_transcribe_provider", TRANSCRIBE_PROVIDER_SOKHAN)
-
-    // security: no Google Speech API key is shipped in the APK any more. Sokhan STT needs a key the
-    // user supplies here (Settings → AI → AI Providers → Sokhan); empty means "not configured".
-    @JvmField
-    val AI_TRANSCRIBE_SOKHAN_KEY = StringItem("ai_transcribe_sokhan_key", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_GROQ_KEY = StringItem("ai_transcribe_groq_key", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_GROQ_MODEL = StringItem("ai_transcribe_groq_model", "whisper-large-v3-turbo", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_GEMINI_KEY = StringItem("ai_transcribe_gemini_key", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_GEMINI_MODEL = StringItem("ai_transcribe_gemini_model", "gemini-3.5-flash", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_OPENAI_KEY = StringItem("ai_transcribe_openai_key", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_OPENAI_MODEL = StringItem("ai_transcribe_openai_model", "whisper-1", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CF_ACCOUNT_ID = StringItem("ai_transcribe_cf_account_id", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CF_API_TOKEN = StringItem("ai_transcribe_cf_api_token", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CF_MODEL = StringItem("ai_transcribe_cf_model", "@cf/openai/whisper", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CUSTOM_URL = StringItem("ai_transcribe_custom_url", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CUSTOM_KEY = StringItem("ai_transcribe_custom_key", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CUSTOM_MODEL = StringItem("ai_transcribe_custom_model", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CUSTOM_NAME = StringItem("ai_transcribe_custom_name", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_PROMPT = StringItem("ai_transcribe_prompt", "")
-
-    @JvmField
-    val AI_TRANSCRIBE_LANGUAGE = StringItem("ai_transcribe_language", "")
 
     @JvmField
     val HIDE_RICH_EDITOR_BUTTON = BoolItem("hide_rich_editor_button", false)
