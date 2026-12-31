@@ -4,12 +4,12 @@
 
 | تب | کار |
 |---|---|
-| **Hellboy TV** | فهرست کانال‌های فارسی/ایرانی (۲۹۰+ کانال از دادهٔ عمومی iptv-org و Helboy TV / Suni TV)، فیلتر دسته‌بندی، جستجوی فارسی (نرمال‌سازی ی/ک و نیم‌فاصله) و پخش HLS با `AVPlayer` و کنترل‌های فارسی |
+| **Hellboy TV** | فهرست کانال‌های فارسی/ایرانی (۲۰۹ کانال از دادهٔ عمومی iptv-org و Helboy TV / Suni TV)، فیلتر دسته‌بندی، جستجوی فارسی (نرمال‌سازی ی/ک و نیم‌فاصله) و پخش HLS با `AVPlayer` و کنترل‌های فارسی |
 | **لایو آیلند** | شروع / به‌روزرسانی / پایان یک Live Activity واقعی `ActivityKit` با نمای Dynamic Island راست‌به‌چپ (حالت‌های Hellboy TV، وضعیت اتصال، تبدیل ویس) + پیش‌نمایش داخل اپ |
 | **ابزارها** | رابط STT با ذخیرهٔ امن کلید API در iOS Keychain (بدون هیچ کلید hard-code) + توضیح صریح محدودیت‌های تونل و سایدلود |
 
 ساختار پروژه با **XcodeGen** (`project.yml`) ساخته می‌شود و یک workflow آماده در
-`.github/workflows/ios-companion-ipa.yml` روی `macos-15` بیلد بدون امضا و بسته‌بندی `.ipa` را انجام می‌دهد.
+`.github/workflows/ios-companion-ipa.yml` روی runner مک `macos-15-intel` (همان macOS 15 با Xcode 16.4) بیلد بدون امضا و بسته‌بندی `.ipa` را انجام می‌دهد.
 
 ## ساختار
 
@@ -72,7 +72,7 @@ xcodebuild \
 Workflow: `.github/workflows/ios-companion-ipa.yml`
 
 - Triggers: `push` روی برنچ `feature/ios-companion` (مسیرهای `ios/**`)، `pull_request` و `workflow_dispatch`.
-- Runner: `macos-15`
+- Runner: `macos-15-intel` (macOS 15 اینتل با Xcode 16.4؛ خروجی برنامه هم arm64 است چون برای `generic/platform=iOS` بیلد می‌شود). ابتدا `macos-15` (arm64) تنظیم بود، اما به‌خاطر کمبود ظرفیت runnerهای arm64 گیت‌هاب، job بعد از حدود ۱۵ دقیقه با پیام «The job was not acquired by Runner of type hosted even after multiple attempts» لغو شد؛ روی `macos-15-intel` بلافاصله اجرا و سبز شد.
 - مراحل: نصب `xcodegen` (اگر لازم باشد) → `xcodegen generate` → `xcodebuild` برای `generic/platform=iOS` Release با `CODE_SIGNING_ALLOWED=NO` → بررسی وجود `HellgramCompanion.app` و `HellgramCompanion.app/PlugIns/HellgramLiveIslandExtension.appex` → ساخت `Payload/` و `zip -qry HellgramCompanion-unsigned.ipa` → آپلود به‌عنوان artifact گیت‌هاب.
 
 خروجی artifact: **`HellgramCompanion-unsigned-ipa`** (فایل `HellgramCompanion-unsigned.ipa`).
