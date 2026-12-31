@@ -386,46 +386,18 @@ object InuConfig {
     val BUILT_IN_TUNNEL = BoolItem("built_in_tunnel", false)
 
     @JvmField
-    val BUILT_IN_TUNNEL_PROTOCOL = IntItem("built_in_tunnel_protocol", 0)
+    val BUILT_IN_TUNNEL_SERVER = StringItem("built_in_tunnel_server", "", exportable = false)
 
     @JvmField
-    val BUILT_IN_TUNNEL_SCAN = IntItem("built_in_tunnel_scan", 0)
+    val BUILT_IN_TUNNEL_SERVERS = StringItem("built_in_tunnel_servers", "", exportable = false)
 
     @JvmField
-    val BUILT_IN_TUNNEL_PEER = StringItem("built_in_tunnel_peer", "")
+    val BUILT_IN_TUNNEL_SEEN = StringItem("built_in_tunnel_seen", "", exportable = false)
 
+    // helboy: opt-in only — when false (default) a tunnel failure never auto-connects the user to a
+    // random public MTProto proxy; fresh community proxies are only merged into the proxy list.
     @JvmField
-    val BUILT_IN_TUNNEL_NOIZE = StringItem("built_in_tunnel_noize", "balanced")
-
-    @JvmField
-    val BUILT_IN_TUNNEL_FRAGMENT = BoolItem("built_in_tunnel_fragment", true)
-
-    @JvmField
-    val BUILT_IN_TUNNEL_ECH = BoolItem("built_in_tunnel_ech", false)
-
-    @JvmField
-    val BUILT_IN_TUNNEL_H2 = BoolItem("built_in_tunnel_h2", true)
-
-    @JvmField
-    val BUILT_IN_TUNNEL_IP = IntItem("built_in_tunnel_ip", 0)
-
-    @JvmField
-    val BUILT_IN_TUNNEL_BACKEND = IntItem("built_in_tunnel_backend", 0)
-
-    @JvmField
-    val BUILT_IN_TUNNEL_PSIPHON_REGION = StringItem("built_in_tunnel_psiphon_region", "")
-
-    @JvmField
-    val BUILT_IN_TUNNEL_QUICK = BoolItem("built_in_tunnel_quick", true)
-
-    @JvmField
-    val BUILT_IN_TUNNEL_LAN = BoolItem("built_in_tunnel_lan", false)
-
-    @JvmField
-    val BUILT_IN_TUNNEL_SNI = StringItem("built_in_tunnel_sni", "")
-
-    @JvmField
-    val BUILT_IN_TUNNEL_SYS_PROFILE = IntItem("built_in_tunnel_sys_profile", 0)
+    val HELBOY_AUTO_CONNECT_FRESH_PROXY = BoolItem("helboy_auto_connect_fresh_proxy", false)
 
     @JvmField
     val HELBOY_TV = BoolItem("helboy_tv", false)
@@ -617,7 +589,7 @@ object InuConfig {
     val AI_COMPOSE_ENABLED = BoolItem("ai_compose_enabled", false)
 
     @JvmField
-    val AI_CHAT_ACTIVE_PROVIDER = IntItem("ai_chat_active_provider", TRANSCRIBE_PROVIDER_GEMINI)
+    val AI_CHAT_ACTIVE_PROVIDER = IntItem("ai_chat_active_provider", AI_PROVIDER_GEMINI)
 
     @JvmField
     val AI_PROVIDER_GROQ_KEY = StringItem("ai_provider_groq_key", "", exportable = false)
@@ -636,15 +608,6 @@ object InuConfig {
 
     @JvmField
     val AI_CHAT_OPENAI_MODEL = StringItem("ai_chat_openai_model", "gpt-4o-mini", exportable = false)
-
-    @JvmField
-    val AI_SAME_MODEL_GROQ = BoolItem("ai_same_model_groq", true)
-
-    @JvmField
-    val AI_SAME_MODEL_GEMINI = BoolItem("ai_same_model_gemini", true)
-
-    @JvmField
-    val AI_SAME_MODEL_OPENAI = BoolItem("ai_same_model_openai", true)
 
     @JvmField
     val AI_CHAT_OPENROUTER_KEY = StringItem("ai_chat_openrouter_key", "", exportable = false)
@@ -694,64 +657,11 @@ object InuConfig {
     @JvmField
     val AI_TEMPERATURE = FloatItem("ai_temperature", 1.0f)
 
-    const val TRANSCRIBE_PROVIDER_SOKHAN = 0
-    const val TRANSCRIBE_PROVIDER_GROQ = 1
-    const val TRANSCRIBE_PROVIDER_GEMINI = 2
-    const val TRANSCRIBE_PROVIDER_OPENAI = 3
-    const val TRANSCRIBE_PROVIDER_CF = 4
-    const val TRANSCRIBE_PROVIDER_CUSTOM = 5
+    const val AI_PROVIDER_GROQ = 1
+    const val AI_PROVIDER_GEMINI = 2
+    const val AI_PROVIDER_OPENAI = 3
+    const val AI_PROVIDER_CUSTOM = 5
     const val AI_PROVIDER_OPENROUTER = 6
-
-    @JvmField
-    val AI_TRANSCRIBE_ENABLED = BoolItem("ai_transcribe_enabled", true)
-
-    @JvmField
-    val AI_TRANSCRIBE_PROVIDER = IntItem("ai_transcribe_provider", TRANSCRIBE_PROVIDER_SOKHAN)
-
-    @JvmField
-    val AI_TRANSCRIBE_GROQ_KEY = StringItem("ai_transcribe_groq_key", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_GROQ_MODEL = StringItem("ai_transcribe_groq_model", "whisper-large-v3-turbo", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_GEMINI_KEY = StringItem("ai_transcribe_gemini_key", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_GEMINI_MODEL = StringItem("ai_transcribe_gemini_model", "gemini-3.5-flash", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_OPENAI_KEY = StringItem("ai_transcribe_openai_key", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_OPENAI_MODEL = StringItem("ai_transcribe_openai_model", "whisper-1", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CF_ACCOUNT_ID = StringItem("ai_transcribe_cf_account_id", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CF_API_TOKEN = StringItem("ai_transcribe_cf_api_token", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CF_MODEL = StringItem("ai_transcribe_cf_model", "@cf/openai/whisper", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CUSTOM_URL = StringItem("ai_transcribe_custom_url", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CUSTOM_KEY = StringItem("ai_transcribe_custom_key", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CUSTOM_MODEL = StringItem("ai_transcribe_custom_model", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_CUSTOM_NAME = StringItem("ai_transcribe_custom_name", "", exportable = false)
-
-    @JvmField
-    val AI_TRANSCRIBE_PROMPT = StringItem("ai_transcribe_prompt", "")
-
-    @JvmField
-    val AI_TRANSCRIBE_LANGUAGE = StringItem("ai_transcribe_language", "")
 
     @JvmField
     val HIDE_RICH_EDITOR_BUTTON = BoolItem("hide_rich_editor_button", false)
@@ -1527,6 +1437,10 @@ object InuConfig {
 
     @JvmField
     val MAP_PREVIEW_PROVIDER = MapPreviewProviderItem()
+
+    // security: Google Maps preview key is user-supplied at runtime; no key literal lives in source.
+    @JvmField
+    val MAPS_API_KEY = StringItem("maps_api_key", "", exportable = false)
 
     class UpdatesEnabledItem : BoolItem("updates_enabled", true, exportable = false) {
         override fun read(prefs: SharedPreferences): Boolean {

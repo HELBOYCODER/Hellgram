@@ -9,7 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import desu.inugram.InuConfig
+import org.telegram.messenger.FileLog
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.ui.LaunchActivity
@@ -19,6 +21,7 @@ import org.telegram.ui.LaunchActivity
 class TunnelForegroundService : Service(), NotificationCenter.NotificationCenterDelegate {
 
     companion object {
+        private const val TAG = "InuTunnelFgs"
         private const val CHANNEL_ID = "inu_tunnel"
         private const val NOTIFICATION_ID = 42139
 
@@ -26,10 +29,20 @@ class TunnelForegroundService : Service(), NotificationCenter.NotificationCenter
         fun refresh(context: Context) {
             val want = InuConfig.BUILT_IN_TUNNEL.value && BuiltInTunnelHelper.isActive()
             val intent = Intent(context, TunnelForegroundService::class.java)
-            if (want) {
-                if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
-            } else {
-                context.stopService(intent)
+            try {
+                if (want) {
+                    if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
+                } else {
+                    context.stopService(intent)
+                }
+            } catch (e: SecurityException) {
+                // P1-05: starting a FGS from background can be denied on Android 12+; never crash
+                Log.w(TAG, "foreground service start denied", e)
+                FileLog.e("TunnelForegroundService: start denied", e)
+            } catch (e: IllegalStateException) {
+                // includes ForegroundServiceStartNotAllowedException on Android 12+
+                Log.w(TAG, "foreground service start not allowed", e)
+                FileLog.e("TunnelForegroundService: start not allowed", e)
             }
         }
     }
@@ -45,21 +58,54 @@ class TunnelForegroundService : Service(), NotificationCenter.NotificationCenter
             )
         }
         NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.proxySettingsChanged)
-        postNotification()
     }
 
     override fun didReceivedNotification(id: Int, account: Int, vararg args: Any?) {
         if (!InuConfig.BUILT_IN_TUNNEL.value || !BuiltInTunnelHelper.isActive()) stopSelf()
-        else postNotification()
+        else try {
+            postNotification()
+        } catch (e: SecurityException) {
+            Log.w(TAG, "startForeground denied in observer", e)
+            stopSelf()
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "startForeground failed in observer", e)
+            stopSelf()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!InuConfig.BUILT_IN_TUNNEL.value || !BuiltInTunnelHelper.isActive()) {
-            stopSelf()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
-        postNotification()
+        // P1-05: only promote to foreground once we know the tunnel is actually active, so no
+        // transient notification flashes when refresh() races with a disconnect.
+        try {
+            postNotification()
+        } catch (e: SecurityException) {
+            Log.w(TAG, "startForeground denied", e)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "startForeground not allowed", e)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         return START_STICKY
+    }
+
+    // Android 15+ (API 35): dataSync foreground services are capped at 6 hours per 24h. Without
+    // this override the system raises ForegroundServiceDidNotStopInTimeException and crashes the
+    // app. Shut the tunnel down cleanly and publish the new state instead.
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        super.onTimeout(startId, fgsType)
+        Log.w(TAG, "onTimeout(startId=$startId, fgsType=$fgsType) -> stopping tunnel")
+        try {
+            BuiltInTunnelHelper.onForegroundServiceTimeout()
+        } catch (t: Throwable) {
+            Log.e(TAG, "error while stopping tunnel after timeout", t)
+        }
+        stopSelf(startId)
     }
 
     override fun onDestroy() {

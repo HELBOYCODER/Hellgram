@@ -5,7 +5,7 @@
 <h1 align="center">Hellgram</h1>
 
 <p align="center">
-  <strong>Hellboy-pilled Telegram Android — built-in Hell Tunnel, Hellboy TV, free voice-to-text</strong><br>
+  <strong>Hellboy-pilled Telegram Android — built-in Hell Tunnel, Hellboy TV, native voice transcription</strong><br>
   Built as an independent StGit patchset on top of official Telegram and Inugram.
 </p>
 
@@ -21,7 +21,7 @@
 
 **Hellgram** is our independent fork of **[Inugram](https://github.com/teidesu/inugram)** and the official **[Telegram Android](https://github.com/DrKLO/Telegram)** codebase. 
 
-While Inugram established a clean, modular patchset architecture focused on minimalism, Material 3, and bugfixes, **Hellgram** pushes it further: restoring user privacy (Ghost Mode, anti-deletion), unlocking server-restricted capabilities, providing free AI translation & transcription, and introducing deep visual customization.
+While Inugram established a clean, modular patchset architecture focused on minimalism, Material 3, and bugfixes, **Hellgram** pushes it further: restoring user privacy (Ghost Mode, anti-deletion), unlocking server-restricted capabilities, providing free AI translation, using Telegram's native voice transcription, and introducing deep visual customization.
 
 All features are optional. Toggle them on in `Settings → Hellgram`, or keep them off to stay 100% stock-identical.
 
@@ -48,9 +48,9 @@ All features are optional. Toggle them on in `Settings → Hellgram`, or keep th
 - **Local Premium Perks:** Unlocked client-side premium badges, custom app icons, emoji statuses, and increased limits for pins and folders.
 - **Skip Login Countdown:** Tap the countdown timer on the login screen to request a new SMS or call code immediately.
 
-### 🌐 Free AI Translation & Voice-to-Text
+### 🌐 Free AI Translation & Native Voice-to-Text
 - **Whole-Chat Translation:** Free chat translation bar powered by Google, DeepL, Yandex, Bing, Azure, or custom OpenAI-compatible LLM endpoints with conversation context.
-- **Free Voice Transcription:** Transcribe voice messages and video notes via Groq Whisper, Gemini Flash, Cloudflare AI, or OpenAI without Telegram Premium.
+- **Voice-to-Text:** uses Telegram's built-in transcription. The earlier custom STT engine (Google Speech / Whisper / Gemini / Cloudflare) was removed, so voice messages no longer depend on a third-party speech service or API key.
 
 ### 🎨 Aesthetics & Deep Customization
 - **True AMOLED Theme:** Pure-black AMOLED theme independent of system Monet.
@@ -76,7 +76,6 @@ All features are optional. Toggle them on in `Settings → Hellgram`, or keep th
 | **Save Deleted Messages & Edits** | ❌ | ❌ | ✅ |
 | **Bypass Protected Content & Stories** | ❌ | ❌ | ✅ |
 | **AdBlock & Sponsored Debloat** | ❌ | Partial | ✅ Complete |
-| **Free Voice-to-Text (Whisper/Gemini)** | ❌ (Paid) | ❌ | ✅ |
 | **Free Chat Translation (LLM/DeepL)** | ❌ (Paid) | ❌ | ✅ |
 | **AMOLED Theme & Avatar Corner Slider**| ❌ | ❌ | ✅ |
 | **Material 3 / Classic UI Modes** | ❌ | ✅ | ✅ |

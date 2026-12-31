@@ -39,62 +39,52 @@ object AiComposeHelper {
 
     @JvmStatic
     fun chatProviderBaseUrl(id: Int): String = when (id) {
-        InuConfig.TRANSCRIBE_PROVIDER_GEMINI -> "https://generativelanguage.googleapis.com/v1beta/openai/"
-        InuConfig.TRANSCRIBE_PROVIDER_OPENAI -> "https://api.openai.com/v1/"
-        InuConfig.TRANSCRIBE_PROVIDER_GROQ -> "https://api.groq.com/openai/v1/"
+        InuConfig.AI_PROVIDER_GEMINI -> "https://generativelanguage.googleapis.com/v1beta/openai/"
+        InuConfig.AI_PROVIDER_OPENAI -> "https://api.openai.com/v1/"
+        InuConfig.AI_PROVIDER_GROQ -> "https://api.groq.com/openai/v1/"
         InuConfig.AI_PROVIDER_OPENROUTER -> "https://openrouter.ai/api/v1/"
-        InuConfig.TRANSCRIBE_PROVIDER_CUSTOM -> InuConfig.AI_CHAT_CUSTOM_URL.value
+        InuConfig.AI_PROVIDER_CUSTOM -> InuConfig.AI_CHAT_CUSTOM_URL.value
         else -> ""
     }
 
     @JvmStatic
     fun chatProviderKey(id: Int): String = when (id) {
-        InuConfig.TRANSCRIBE_PROVIDER_GEMINI -> InuConfig.AI_PROVIDER_GEMINI_KEY.value
-        InuConfig.TRANSCRIBE_PROVIDER_OPENAI -> InuConfig.AI_PROVIDER_OPENAI_KEY.value
-        InuConfig.TRANSCRIBE_PROVIDER_GROQ -> InuConfig.AI_PROVIDER_GROQ_KEY.value
+        InuConfig.AI_PROVIDER_GEMINI -> InuConfig.AI_PROVIDER_GEMINI_KEY.value
+        InuConfig.AI_PROVIDER_OPENAI -> InuConfig.AI_PROVIDER_OPENAI_KEY.value
+        InuConfig.AI_PROVIDER_GROQ -> InuConfig.AI_PROVIDER_GROQ_KEY.value
         InuConfig.AI_PROVIDER_OPENROUTER -> InuConfig.AI_CHAT_OPENROUTER_KEY.value
-        InuConfig.TRANSCRIBE_PROVIDER_CUSTOM -> InuConfig.AI_CHAT_CUSTOM_KEY.value
+        InuConfig.AI_PROVIDER_CUSTOM -> InuConfig.AI_CHAT_CUSTOM_KEY.value
         else -> ""
     }
 
     @JvmStatic
     fun setProviderKey(id: Int, value: String) {
         when (id) {
-            InuConfig.TRANSCRIBE_PROVIDER_GEMINI -> InuConfig.AI_PROVIDER_GEMINI_KEY.value = value
-            InuConfig.TRANSCRIBE_PROVIDER_OPENAI -> InuConfig.AI_PROVIDER_OPENAI_KEY.value = value
-            InuConfig.TRANSCRIBE_PROVIDER_GROQ -> InuConfig.AI_PROVIDER_GROQ_KEY.value = value
+            InuConfig.AI_PROVIDER_GEMINI -> InuConfig.AI_PROVIDER_GEMINI_KEY.value = value
+            InuConfig.AI_PROVIDER_OPENAI -> InuConfig.AI_PROVIDER_OPENAI_KEY.value = value
+            InuConfig.AI_PROVIDER_GROQ -> InuConfig.AI_PROVIDER_GROQ_KEY.value = value
             InuConfig.AI_PROVIDER_OPENROUTER -> InuConfig.AI_CHAT_OPENROUTER_KEY.value = value
-            InuConfig.TRANSCRIBE_PROVIDER_CUSTOM -> InuConfig.AI_CHAT_CUSTOM_KEY.value = value
+            InuConfig.AI_PROVIDER_CUSTOM -> InuConfig.AI_CHAT_CUSTOM_KEY.value = value
         }
     }
 
     @JvmStatic
     fun chatProviderModel(id: Int): String = when (id) {
-        InuConfig.TRANSCRIBE_PROVIDER_GEMINI -> InuConfig.AI_CHAT_GEMINI_MODEL.value
-        InuConfig.TRANSCRIBE_PROVIDER_OPENAI -> InuConfig.AI_CHAT_OPENAI_MODEL.value
-        InuConfig.TRANSCRIBE_PROVIDER_GROQ -> InuConfig.AI_CHAT_GROQ_MODEL.value
+        InuConfig.AI_PROVIDER_GEMINI -> InuConfig.AI_CHAT_GEMINI_MODEL.value
+        InuConfig.AI_PROVIDER_OPENAI -> InuConfig.AI_CHAT_OPENAI_MODEL.value
+        InuConfig.AI_PROVIDER_GROQ -> InuConfig.AI_CHAT_GROQ_MODEL.value
         InuConfig.AI_PROVIDER_OPENROUTER -> InuConfig.AI_CHAT_OPENROUTER_MODEL.value
-        InuConfig.TRANSCRIBE_PROVIDER_CUSTOM -> InuConfig.AI_CHAT_CUSTOM_MODEL.value
+        InuConfig.AI_PROVIDER_CUSTOM -> InuConfig.AI_CHAT_CUSTOM_MODEL.value
         else -> ""
     }
 
     @JvmStatic
     fun providerDisplayName(id: Int): String = when (id) {
-        InuConfig.TRANSCRIBE_PROVIDER_SOKHAN -> "Sokhan (Google Free)"
-        InuConfig.TRANSCRIBE_PROVIDER_GEMINI -> "Gemini"
-        InuConfig.TRANSCRIBE_PROVIDER_OPENAI -> "OpenAI"
-        InuConfig.TRANSCRIBE_PROVIDER_GROQ -> "Groq"
-        InuConfig.TRANSCRIBE_PROVIDER_CF -> "Cloudflare"
+        InuConfig.AI_PROVIDER_GEMINI -> "Gemini"
+        InuConfig.AI_PROVIDER_OPENAI -> "OpenAI"
+        InuConfig.AI_PROVIDER_GROQ -> "Groq"
         InuConfig.AI_PROVIDER_OPENROUTER -> "OpenRouter"
         else -> LocaleController.getString(R.string.InuAiProviderCustom)
-    }
-
-    @JvmStatic
-    fun sameModelForBothScopes(id: Int): InuConfig.BoolItem? = when (id) {
-        InuConfig.TRANSCRIBE_PROVIDER_GEMINI -> InuConfig.AI_SAME_MODEL_GEMINI
-        InuConfig.TRANSCRIBE_PROVIDER_OPENAI -> InuConfig.AI_SAME_MODEL_OPENAI
-        InuConfig.TRANSCRIBE_PROVIDER_GROQ -> InuConfig.AI_SAME_MODEL_GROQ
-        else -> null
     }
 
     @JvmStatic

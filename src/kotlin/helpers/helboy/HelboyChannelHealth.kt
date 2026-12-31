@@ -1,7 +1,6 @@
 package desu.inugram.helpers.helboy
 
 import android.util.Log
-import desu.inugram.InuConfig
 import org.json.JSONObject
 import org.telegram.messenger.ApplicationLoader
 import java.io.BufferedReader
@@ -11,11 +10,6 @@ import java.net.URL
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
-import javax.net.ssl.HttpsURLConnection
-import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManager
-import javax.net.ssl.X509TrustManager
-import java.security.cert.X509Certificate
 
 // helboy: per-channel stream health probe + Persian satellite refresh.
 //
@@ -46,21 +40,26 @@ object HelboyChannelHealth {
         if (todo.isEmpty()) { onBatchDone?.invoke(); return }
         todo.forEach { probing.add(it.primaryUrl!!) }
         Thread {
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(12)
             try {
-                val pool = java.util.concurrent.Executors.newFixedThreadPool(12)
                 val latch = java.util.concurrent.CountDownLatch(todo.size)
                 for (ch in todo) {
-                    pool.execute {
-                        try { statuses[ch.primaryUrl!!] = probeOne(ch.primaryUrl!!) }
-                        catch (_: Throwable) {}
-                        finally { latch.countDown() }
+                    try {
+                        pool.execute {
+                            try { statuses[ch.primaryUrl!!] = probeOne(ch.primaryUrl!!) }
+                            catch (_: Throwable) {}
+                            finally { latch.countDown() }
+                        }
+                    } catch (_: Throwable) {
+                        latch.countDown()
                     }
                 }
-                latch.await()
-                pool.shutdown()
+                // bounded wait: a stuck probe must never keep the pool threads alive forever
+                latch.await(20, java.util.concurrent.TimeUnit.SECONDS)
             } catch (e: Throwable) {
                 Log.e(TAG, "probe batch failed", e)
             } finally {
+                pool.shutdownNow()
                 todo.forEach { probing.remove(it.primaryUrl!!) }
                 onBatchDone?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post(cb) }
             }
@@ -91,25 +90,10 @@ object HelboyChannelHealth {
     }
 
     private fun open(url: String): HttpURLConnection {
-        val u = URL(url)
-        val c = u.openConnection() as HttpURLConnection
-        if (c is HttpsURLConnection) {
-            // entiny: IPTV CDNs in this space routinely serve broken/partial chains; playback
-            // engines tolerate that, so the probe must too — otherwise a live channel shows "قطع"
-            // while the player is happily streaming it.
-            try {
-                val tm = object : X509TrustManager {
-                    override fun checkClientTrusted(c: Array<X509Certificate>, a: String) {}
-                    override fun checkServerTrusted(c: Array<X509Certificate>, a: String) {}
-                    override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
-                }
-                val ctx = SSLContext.getInstance("TLS")
-                ctx.init(null, arrayOf<TrustManager>(tm), java.security.SecureRandom())
-                c.sslSocketFactory = ctx.socketFactory
-                c.hostnameVerifier = javax.net.ssl.HostnameVerifier { _, _ -> true }
-            } catch (_: Throwable) {}
-        }
-        return c
+        // P1-09: use the platform TLS stack. The old trust-all X509TrustManager +"accept any
+        // hostname" verifier disabled certificate validation for every probe (MITM could fake
+        // online/offline status). Hosts with broken chains now simply show as offline.
+        return URL(url).openConnection() as HttpURLConnection
     }
 
     // ---- Persian refresh (bundled, curated from iptv-org — the best-maintained GitHub IPTV source) ----

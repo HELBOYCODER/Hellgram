@@ -162,7 +162,12 @@
   let hls = null, player = null;
   let autoRetries = 0, currentLevel = -1, playbackStarted = false, retryTimer = null;
   let lastBytes = 0, lastRxAt = Date.now(), speedMbps = 0;
+  let stableTimer = null, hlsRecoveryAttempts = 0, commonEventsBound = false;
   const MAX_AUTO_RETRIES = 12;
+  // P1-06: the retry budget is only refunded after this much stable playback
+  const STABLE_PLAY_MS = 10000;
+  // per-pipeline hls.js recover() calls allowed before falling back to the bounded retry loop
+  const MAX_HLS_RECOVERY = 2;
 
   // ---- params (hash + query) ----
   const hash = location.hash.slice(1);
@@ -213,6 +218,7 @@
   // retrying in the background and fights the new one for the same socket.
   function teardown(){
     if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+    if (stableTimer) { clearTimeout(stableTimer); stableTimer = null; }
     if (hls) { try { hls.destroy(); } catch(e){} hls = null; }
     if (player) { try { player.destroy(); } catch(e){} player = null; }
     try { video.removeAttribute('src'); video.load(); } catch(e){}
@@ -261,11 +267,20 @@
     qualityMenu.style.display = qualityMenu.style.display === 'block' ? 'none' : 'block';
   });
 
+  // P1-06: bind video events exactly once — previously initPlayer() re-bound them on every retry,
+  // so one error fired scheduleRetry() N times.
   function attachCommonVideoEvents(){
+    if (commonEventsBound) return;
+    commonEventsBound = true;
     video.addEventListener('waiting', function(){ showBuffering(true, 'Buffering…'); });
     video.addEventListener('playing', function(){
-      showBuffering(false); hideError(); autoRetries = 0; playbackStarted = true;
+      showBuffering(false); hideError(); playbackStarted = true;
       liveEl.classList.add('show');
+      if (stableTimer) clearTimeout(stableTimer);
+      stableTimer = setTimeout(function(){
+        stableTimer = null;
+        if (!video.paused && !video.ended) { autoRetries = 0; hlsRecoveryAttempts = 0; }
+      }, STABLE_PLAY_MS);
     });
     video.addEventListener('canplay', function(){ showBuffering(false); });
     // helboy: throughput estimate so the header shows the same "how fast is it" info the list does
@@ -283,7 +298,9 @@
       } catch(e){}
     });
     video.addEventListener('error', function(){
-      if (!playbackStarted) scheduleRetry('Playback failed');
+      // handle failures both before and after playback started (a mid-stream drop never fired this before)
+      if (retryTimer || errorOverlay.classList.contains('show')) return;
+      scheduleRetry('Playback failed');
     });
   }
 
@@ -301,7 +318,9 @@
   function initPlayer(url){
     teardown(); hideError(); showBuffering(true, 'Connecting…');
     currentLevel = -1; speedMbps = 0; lastBytes = 0; lastRxAt = Date.now(); playbackStarted = false;
+    hlsRecoveryAttempts = 0;
     liveEl.classList.remove('show');
+    attachCommonVideoEvents();
 
     if (isHlsUrl && window.Hls && Hls.isSupported()){
       hls = new Hls({
@@ -329,15 +348,19 @@
       });
       hls.on(Hls.Events.ERROR, function(e, data){
         if (!data.fatal) return;
-        switch (data.type) {
-          case Hls.ErrorTypes.NETWORK_ERROR:
-            try { hls.startLoad(); return; } catch(err){}
-            scheduleRetry('Network error'); break;
-          case Hls.ErrorTypes.MEDIA_ERROR:
-            try { hls.recoverMediaError(); return; } catch(err){}
-            scheduleRetry('Playback error'); break;
-          default: scheduleRetry('Stream error: ' + (data.details || 'unknown')); break;
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR || data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+          hlsRecoveryAttempts++;
+          if (hlsRecoveryAttempts <= MAX_HLS_RECOVERY) {
+            try {
+              if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
+              else hls.recoverMediaError();
+              return;
+            } catch(err){}
+          }
         }
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) scheduleRetry('Network error');
+        else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) scheduleRetry('Playback error');
+        else scheduleRetry('Stream error: ' + (data.details || 'unknown'));
       });
     } else if (isHlsUrl && video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = url;
@@ -347,8 +370,6 @@
     } else {
       showError('HLS is not supported on this device.'); return;
     }
-
-    attachCommonVideoEvents();
 
     player = new Plyr(video, {
       controls:['play-large','play','progress','current-time','duration','mute','volume','settings','pip','fullscreen'],
@@ -366,37 +387,36 @@
   }
 
   // ---- YouTube embedding path ----
-  if (youtubeId){
+  function loadYouTube(){
     document.getElementById('player').innerHTML =
       '<iframe src="https://www.youtube.com/embed/' + youtubeId +
       '?autoplay=1&rel=0&modestbranding=1&playsinline=1" ' +
       'allow="autoplay;encrypted-media;picture-in-picture" allowfullscreen></iframe>';
     liveEl.classList.add('show');
     setInfo('YouTube');
-    return;
+    hideError();
   }
 
-  if (!streamUrl){ showError('No stream URL provided.'); return; }
-
-  retryBtn.addEventListener('click', function(){ autoRetries = 0; hideError(); initPlayer(streamUrl); });
+  // ---- UI handlers: bound before any early return so YouTube channels get working buttons too (P1-11) ----
+  retryBtn.addEventListener('click', function(){
+    autoRetries = 0; hideError();
+    if (youtubeId && !streamUrl) { loadYouTube(); return; }
+    initPlayer(streamUrl);
+  });
   nativeBtn.addEventListener('click', function(){
     // helboy: hop into Telegram's native player — it handles the same URL and keeps its own recovery
-    if (window.HelboyHost && window.HelboyHost.openNative) window.HelboyHost.openNative(streamUrl, channelName);
+    if (streamUrl && window.HelboyHost && window.HelboyHost.openNative) {
+      window.HelboyHost.openNative(streamUrl, channelName);
+    } else if (youtubeId) {
+      showError('This channel is YouTube-only; use the Retry button to reload it.');
+    }
   });
   castBtn.addEventListener('click', function(){ nativeBtn.click(); });
-  document.getElementById('fav-btn').addEventListener('click', function(){
+  favBtn.addEventListener('click', function(){
     channelFav = !channelFav;
     favBtn.classList.toggle('on', channelFav);
     if (window.HelboyHost && window.HelboyHost.toggleFavorite) window.HelboyHost.toggleFavorite(channelFav ? '1' : '0');
   });
-
-  // helboy: a live stream that silently freezes (very common around a network switch) never fires
-  // 'error'; this watchdog catches the frozen-frame case and restarts the pipeline.
-  setInterval(function(){
-    if (errorOverlay.classList.contains('show') || !playbackStarted) return;
-    if (video.paused || video.ended) return;
-    if (video.readyState < 3) scheduleRetry('Stream stalled');
-  }, 20000);
 
   document.addEventListener('click', function(e){
     if (!qualityMenu.contains(e.target) && e.target !== qualityBtn) qualityMenu.style.display = 'none';
@@ -405,6 +425,21 @@
   if (screen.orientation && screen.orientation.lock) {
     screen.orientation.lock('landscape').catch(function(){});
   }
+
+  if (youtubeId){
+    loadYouTube();
+    return;
+  }
+
+  if (!streamUrl){ showError('No stream URL provided.'); return; }
+
+  // helboy: a live stream that silently freezes (very common around a network switch) never fires
+  // 'error'; this watchdog catches the frozen-frame case and restarts the pipeline.
+  setInterval(function(){
+    if (errorOverlay.classList.contains('show') || !playbackStarted) return;
+    if (video.paused || video.ended) return;
+    if (video.readyState < 3) scheduleRetry('Stream stalled');
+  }, 20000);
 
   initPlayer(streamUrl);
 })();
