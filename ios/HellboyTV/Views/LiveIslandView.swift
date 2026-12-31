@@ -162,7 +162,7 @@ struct LiveIslandView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle(
                 L10n("island.mode.title", "حالت نمایش"),
-                subtitle: L10n("island.mode.subtitle", "یکی از سه حالت را انتخاب کنید؛ متن‌ها را می‌توانید پایین‌تر ویرایش کنید.")
+                subtitle: L10n("island.mode.subtitle", "یکی از دو حالت را انتخاب کنید؛ متن‌ها را می‌توانید پایین‌تر ویرایش کنید.")
             )
             HStack(spacing: HellboyTheme.Spacing.sm) {
                 ForEach(IslandMode.allCases, id: \.self) { item in

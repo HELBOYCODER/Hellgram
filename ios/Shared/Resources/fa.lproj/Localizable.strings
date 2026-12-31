@@ -5,7 +5,7 @@
 "app.name" = "Hellgram";
 "tab.tv" = "Hellboy TV";
 "tab.island" = "لایو آیلند";
-"tab.tools" = "ابزارها";
+"tab.about" = "درباره";
 
 /* Channels tab */
 "tv.subtitle" = "پخش زندهٔ ⁨%@⁩ کانال فارسی و ایرانی";
@@ -74,7 +74,6 @@
 /* Live Island modes & tones */
 "mode.tv" = "Hellboy TV";
 "mode.tunnel" = "وضعیت اتصال";
-"mode.stt" = "تبدیل ویس";
 "tone.live" = "زنده";
 "tone.ok" = "موفق";
 "tone.warn" = "هشدار";
@@ -90,10 +89,6 @@
 "island.tunnel.subtitle" = "تونل Hellboy";
 "island.tunnel.status" = "متصل";
 "island.tunnel.compact" = "اتصال";
-"island.stt.title" = "تبدیل ویس";
-"island.stt.subtitle" = "فارسی به متن";
-"island.stt.status" = "در حال پردازش صدا";
-"island.stt.compact" = "ویس";
 "island.error.disabled" = "لایو اکتیویتی روی این دستگاه غیرفعال است (تنظیمات › Hellgram › Live Activities).";
 "island.error.request" = "ساخت لایو آیلند ناموفق بود: ⁨%@⁩";
 
@@ -109,7 +104,7 @@
 "island.preview" = "پیش‌نمایش";
 "island.preview.compact" = "نمایش فشرده:";
 "island.mode.title" = "حالت نمایش";
-"island.mode.subtitle" = "یکی از سه حالت را انتخاب کنید؛ متن‌ها را می‌توانید پایین‌تر ویرایش کنید.";
+"island.mode.subtitle" = "یکی از دو حالت را انتخاب کنید؛ متن‌ها را می‌توانید پایین‌تر ویرایش کنید.";
 "island.content.title" = "متن‌های آیلند";
 "island.field.title" = "عنوان";
 "island.field.subtitle" = "زیرعنوان";
@@ -124,44 +119,28 @@
 "island.action.end" = "پایان";
 "island.note" = "جزیرهٔ پویا (Dynamic Island) فقط روی آیفون‌های دارای جزیره (iPhone 14 Pro و بالاتر) نمایش داده می‌شود؛ روی بقیهٔ مدل‌ها همین کارت در صفحهٔ قفل و StandBy دیده می‌شود. لایو اکتیویتی محلی تا وقتی اپ باز است به‌روزرسانی می‌شود و آپدیت از راه دور به APNs و حساب پولی نیاز دارد.";
 
-/* Tools / STT */
-"tools.header.title" = "ابزارها و وضعیت واقعی";
-"tools.header.subtitle" = "تبدیل گفتار با کلید خودتان • تونل • سایدلود";
-"tools.stt.title" = "تبدیل گفتار به متن (STT)";
-"tools.stt.subtitle" = "کلید API شما فقط در Keychain دستگاه ذخیره می‌شود؛ هیچ کلیدی در کد اپ نیست.";
-"tools.provider" = "سرویس‌دهنده";
-"provider.custom" = "سرویس سازگار (سفارشی)";
-"tools.endpoint" = "آدرس Endpoint";
-"tools.model" = "نام مدل";
-"tools.apikey" = "کلید API";
-"tools.apikey.stored" = "ذخیره‌شده در Keychain ✓";
-"tools.apikey.notStored" = "ذخیره نشده";
-"tools.apikey.placeholder" = "کلید API (هرگز در کد ذخیره نمی‌شود)";
-"tools.apikey.show" = "نمایش کلید";
-"tools.apikey.hide" = "پنهان کردن کلید";
-"tools.save" = "ذخیره در Keychain";
-"tools.delete" = "حذف کلید";
-"tools.stt.note" = "وضعیت این نسخه: رابط STT و ذخیرهٔ امن کلید آماده است، اما ارسال فایل صوتی هنوز فعال نشده و دکمهٔ «رونویسی» در نسخهٔ بعدی اضافه می‌شود. در این بیلد هیچ داده‌ای به بیرون ارسال نمی‌شود.";
-"tools.status.enterKey" = "ابتدا کلید API را وارد کنید.";
-"tools.status.saved" = "کلید برای «⁨%@⁩» در Keychain این دستگاه ذخیره شد.";
-"tools.status.saveFailed" = "ذخیره در Keychain ناموفق بود.";
-"tools.status.deleted" = "کلید از Keychain حذف شد.";
-"tools.status.deleteFailed" = "حذف کلید ناموفق بود.";
-"tools.tunnel.title" = "تونل Hell Tunnel روی iOS";
-"tools.tunnel.subtitle" = "وضعیت صریح و واقعی";
-"tools.tunnel.b1" = "تونل سیستمی VPN در iOS به افزونهٔ Network Extension و entitlement اختصاصی com.apple.developer.networking.networkextension نیاز دارد که فقط با Apple Developer Program پولی قابل امضا است.";
-"tools.tunnel.b2" = "با Apple ID رایگان یا IPA بدون امضا، تونل واقعی سیستم‌عامل در این اپ فعال نیست؛ بنابراین وضعیت «تونل» در لایو آیلند فعلاً نمایشی/دستی است.";
-"tools.tunnel.b3" = "پخش Hellboy TV مستقیماً با AVPlayer انجام می‌شود؛ برای شبکه‌های فیلترشده اگر استریم باز نشد، از خطای اپ یا شبکهٔ دیگری استفاده کنید.";
-"tools.sideload.title" = "نصب و محدودیت‌های نسخهٔ بدون امضا";
-"tools.sideload.subtitle" = "قبل از نصب بخوانید";
-"tools.sideload.b1" = "فایل Hellgram-unsigned.ipa را با AltStore، SideStore یا Sideloadly امضا و نصب کنید؛ iOS استوک IPA بدون امضا را مستقیم نصب نمی‌کند.";
-"tools.sideload.b2" = "با Apple ID رایگان، اپ و افزونهٔ ویجت هر ۷ روز منقضی می‌شوند و باید دوباره امضا شوند.";
-"tools.sideload.b3" = "افزونهٔ HellboyLiveIslandExtension.appex باید همراه اپ دوباره امضا شود؛ اگر ابزار سایدلود افزونه را امضا نکند، Dynamic Island و صفحهٔ قفل ظاهر نمی‌شود.";
-"tools.sideload.b4" = "آپدیت از راه دور Live Activity (APNs) و تونل Network Extension نیازمند حساب Developer پولی هستند.";
-"tools.about.title" = "درباره";
-"tools.about.subtitle" = "Hellgram 1.0.0";
-"tools.about.body" = "اپ مستقل SwiftUI برای Hellgram با بخش تلویزیون Hellboy TV، لایو آیلند فارسی و ابزارهای همراه. فهرست کانال‌ها از دادهٔ عمومی iptv-org (فارسی/ایران) و پایگاه‌دادهٔ Helboy TV / Suni TV (MIT) ساخته شده و داخل بستهٔ اپ است؛ هیچ کلید خصوصی یا اطلاعات شخصی در اپ قرار ندارد.";
-"tools.about.tagline" = "بدون ردیابی • بدون تبلیغات • بدون کلید hard-code";
+/* About tab */
+"about.header.title" = "درباره و راهنمای Hellgram";
+"about.header.subtitle" = "کانال رسمی • وضعیت تونل • نصب و سایدلود";
+"about.voice.title" = "تبدیل گفتار به متن و ترجمه";
+"about.voice.subtitle" = "بدون کلید API، داخل خود تلگرام";
+"about.voice.b1" = "تلگرام ۱۳.۵.۰ رونویسی صوتی (با پشتیبانی بهتر از فارسی) و ترجمهٔ متن، زیرنویس و پیام صوتی را رایگان و روی خود دستگاه انجام می‌دهد.";
+"about.voice.b2" = "هیچ سرویس یا کلید STT جداگانه‌ای در Hellgram نیست؛ در این نسخه هیچ صدا یا کلیدی از اپ به بیرون فرستاده نمی‌شود.";
+"about.tunnel.title" = "تونل Hell Tunnel روی iOS";
+"about.tunnel.subtitle" = "وضعیت صریح و واقعی";
+"about.tunnel.b1" = "تونل سیستمی VPN در iOS به افزونهٔ Network Extension و entitlement اختصاصی com.apple.developer.networking.networkextension نیاز دارد که فقط با Apple Developer Program پولی قابل امضا است.";
+"about.tunnel.b2" = "با Apple ID رایگان یا IPA بدون امضا، تونل واقعی سیستم‌عامل در این اپ فعال نیست؛ بنابراین وضعیت «تونل» در لایو آیلند فعلاً نمایشی/دستی است.";
+"about.tunnel.b3" = "پخش Hellboy TV مستقیماً با AVPlayer انجام می‌شود؛ برای شبکه‌های فیلترشده اگر استریم باز نشد، از خطای اپ یا شبکهٔ دیگری استفاده کنید.";
+"about.sideload.title" = "نصب و محدودیت‌های نسخهٔ بدون امضا";
+"about.sideload.subtitle" = "قبل از نصب بخوانید";
+"about.sideload.b1" = "فایل Hellgram-unsigned.ipa را با AltStore، SideStore یا Sideloadly امضا و نصب کنید؛ iOS استوک IPA بدون امضا را مستقیم نصب نمی‌کند.";
+"about.sideload.b2" = "با Apple ID رایگان، اپ و افزونهٔ ویجت هر ۷ روز منقضی می‌شوند و باید دوباره امضا شوند.";
+"about.sideload.b3" = "افزونهٔ HellboyLiveIslandExtension.appex باید همراه اپ دوباره امضا شود؛ اگر ابزار سایدلود افزونه را امضا نکند، Dynamic Island و صفحهٔ قفل ظاهر نمی‌شود.";
+"about.sideload.b4" = "آپدیت از راه دور Live Activity (APNs) و تونل Network Extension نیازمند حساب Developer پولی هستند.";
+"about.about.title" = "درباره";
+"about.about.subtitle" = "Hellgram 1.0.0";
+"about.about.body" = "اپ مستقل SwiftUI برای Hellgram با بخش تلویزیون Hellboy TV، لایو آیلند فارسی و راهنمای همراه. فهرست کانال‌ها از دادهٔ عمومی iptv-org (فارسی/ایران) و پایگاه‌دادهٔ Helboy TV / Suni TV (MIT) ساخته شده و داخل بستهٔ اپ است؛ هیچ کلید خصوصی یا اطلاعات شخصی در اپ قرار ندارد.";
+"about.about.tagline" = "بدون ردیابی • بدون تبلیغات • بدون کلید API";
 
 /* Official Telegram channel CTA (shown while AppLinks.officialTelegramChannelURL is set) */
 "telegram.cta.title" = "عضویت در کانال رسمی تلگرام";

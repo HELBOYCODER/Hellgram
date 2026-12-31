@@ -1,11 +1,10 @@
 import ActivityKit
 import Foundation
 
-/// The three things the Persian Live Island can show while the app is running.
+/// The two things the Persian Live Island can show while the app is running.
 public enum IslandMode: String, Codable, Hashable, CaseIterable {
     case hellboyTV = "tv"
     case tunnel = "tunnel"
-    case stt = "stt"
 
     public var persianName: String {
         switch self {
@@ -13,8 +12,6 @@ public enum IslandMode: String, Codable, Hashable, CaseIterable {
             return L10n("mode.tv", "Hellboy TV")
         case .tunnel:
             return L10n("mode.tunnel", "وضعیت اتصال")
-        case .stt:
-            return L10n("mode.stt", "تبدیل ویس")
         }
     }
 
@@ -22,7 +19,6 @@ public enum IslandMode: String, Codable, Hashable, CaseIterable {
         switch self {
         case .hellboyTV: return "tv.fill"
         case .tunnel: return "bolt.horizontal.circle.fill"
-        case .stt: return "waveform"
         }
     }
 }

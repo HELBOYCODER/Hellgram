@@ -5,8 +5,8 @@
 | تب | کار |
 |---|---|
 | **Hellboy TV** | فهرست کانال‌های فارسی/ایرانی (۲۰۹ کانال از دادهٔ عمومی iptv-org و Helboy TV / Suni TV)، فیلتر دسته‌بندی، جست‌وجوی فارسی (نرمال‌سازی ی/ک و نیم‌فاصله) و پخش HLS با `AVPlayer` و کنترل‌های فارسی |
-| **لایو آیلند** | شروع / به‌روزرسانی / پایان یک Live Activity واقعی `ActivityKit` با نمای Dynamic Island راست‌به‌چپ (حالت‌های Hellboy TV، وضعیت اتصال، تبدیل ویس) + پیش‌نمایش داخل اپ |
-| **ابزارها** | رابط STT با ذخیرهٔ امن کلید API در iOS Keychain (بدون هیچ کلید hard-code) + توضیح صریح محدودیت‌های تونل و سایدلود + کارت «عضویت در کانال رسمی تلگرام» (فعال با کانال رسمی `https://t.me/hell_coder`) |
+| **لایو آیلند** | شروع / به‌روزرسانی / پایان یک Live Activity واقعی `ActivityKit` با نمای Dynamic Island راست‌به‌چپ (حالت‌های Hellboy TV و وضعیت اتصال) + پیش‌نمایش داخل اپ |
+| **درباره** | کارت «عضویت در کانال رسمی تلگرام» (فعال با کانال رسمی `https://t.me/hell_coder`) + توضیح صریح اینکه رونویسی صوتی و ترجمه در تلگرام ۱۳.۵.۰ به‌صورت بومی و روی خود دستگاه انجام می‌شود + محدودیت‌های واقعی تونل و سایدلود |
 
 ساختار پروژه با **XcodeGen** (`project.yml`) ساخته می‌شود و یک workflow در
 `.github/workflows/hellboy-tv-ipa.yml` روی runner مک `macos-15-intel` (همان macOS 15 با Xcode 16.4) بیلد بدون امضا و بسته‌بندی `.ipa` را انجام می‌دهد.
@@ -79,13 +79,12 @@ ios/
 │   │   ├── ChannelStore.swift             # بارگذاری JSON، فیلتر و جست‌وجوی فارسی
 │   │   ├── PlayerViewModel.swift          # AVPlayer + PlaybackRetryPolicy (۶ تلاش، ۱ تا ۱۶ ثانیه)
 │   │   ├── HellboyLiveIslandController.swift # Activity.request / update / end + throttle
-│   │   └── KeychainStore.swift            # ذخیرهٔ کلید API در Keychain
 │   ├── Views/
 │   │   ├── RootView.swift                 # تب‌بار تم Hellboy + مسیر hellboytv://
 │   │   ├── HellboyTVView.swift            # هدر، جست‌وجو، چیپ‌ها، کارت کانال‌ها
 │   │   ├── PlayerScreen.swift             # کنترل‌های شیشه‌ای پلیر
 │   │   ├── LiveIslandView.swift           # پیش‌نمایش و ویرایش لایو آیلند
-│   │   ├── ToolsView.swift                # STT، تونل، سایدلود، درباره
+│   │   ├── AboutView.swift                # کانال رسمی، رونویسی بومی تلگرام، تونل، سایدلود، درباره
 │   │   ├── HellboyComponents.swift        # HellboyMark، LivePulseDot، PillButtonStyle، CTA تلگرام
 │   │   └── PlayerSurface.swift            # AVPlayerLayer
 │   └── Resources/
@@ -172,11 +171,11 @@ TrollStore فقط روی iOS 14.0–16.6.1، 16.7 RC و 17.0 کار می‌کن�
 6. **لایو اکتیویتی طول عمر محدود دارد:** حداکثر حدود ۸ ساعت فعال و تا حدود ۱۲ ساعت روی صفحهٔ قفل می‌ماند (ActivityKit).
 7. **تونل Hell Tunnel روی iOS در دسترس نیست.** تونل سیستمی VPN نیازمند `NEPacketTunnelProvider` و entitlement `com.apple.developer.networking.networkextension` است که فقط با Apple Developer Program پولی قابل امضا است. در نتیجه حالت «وضعیت اتصال» در لایو آیلند فقط نمایش دستی وضعیت است، نه اتصال VPN واقعی.
 8. **App Group استفاده نمی‌شود** تا سایدلود ساده بماند؛ پس اگر بعداً ویجت Home Screen اضافه شود یا دادهٔ مشترک لازم شود، باید App Group تنظیم و هنگام سایدلود بازنویسی شود.
-9. **STT:** این نسخه فقط رابط + ذخیرهٔ امن کلید در Keychain است. هیچ کلید Google یا سرویس دیگری در اپ hard-code نشده و هیچ فایل صوتی ارسال نمی‌شود. ارسال واقعی ویس در نسخهٔ بعدی اضافه می‌شود.
+9. **رونویسی و ترجمه:** تب و ورودی کلید STT اختصاصی از این نسخه حذف شده است. رونویسی صوتی و ترجمهٔ متن، زیرنویس و پیام صوتی در تلگرام ۱۳.۵.۰ رایگان و روی خود دستگاه انجام می‌شود؛ Hellgram نه کلید API دارد و نه صدایی به بیرون می‌فرستد.
 10. **کانال‌ها:** فهرست ۲۰۹ کانال HLS فارسی/ایرانی از دادهٔ عمومی iptv-org (`languages/fas` + `countries/ir`) و پایگاه‌دادهٔ Helboy TV / Suni TV (MIT) داخل `HelboyChannels.json` است. کانال‌های DASH (`.mpd`) و YouTube-only حذف شده‌اند چون `AVPlayer` آن‌ها را پخش نمی‌کند. خطای پخش با `PlaybackRetryPolicy` مدیریت می‌شود: حداکثر **۶ تلاش** با backoff نمایی ۱، ۲، ۴، ۸، ۱۶ و ۱۶ ثانیه (±۲۰٪ jitter)، جابه‌جایی به استریم بعدی در صورت وجود، و صفر شدن بودجه فقط بعد از ۱۰ ثانیه پخش پایدار؛ در پایان صفحهٔ خطای نهایی با «تلاش دوباره» و «بستن».
 11. **ATS:** فقط `NSAllowsArbitraryLoadsForMedia = true` تنظیم شده (برای استریم‌های HTTP عمومی پلیر)؛ دور زدن سراسری TLS انجام نشده و پروب/WebView ناامن وجود ندارد.
 12. **لوگوها:** بعضی لوگوها SVG هستند و `AsyncImage` آن‌ها را نشان نمی‌دهد؛ در این حالت حروف اول نام کانال نمایش داده می‌شود.
-13. **کانال رسمی تلگرام:** `AppLinks.officialTelegramChannelURL` روی کانال رسمی `https://t.me/hell_coder` تنظیم شده است و کارت «عضویت در کانال رسمی تلگرام» به‌طور خودکار در پایین فهرست کانال‌ها و بالای تب ابزارها نمایش داده می‌شود.
+13. **کانال رسمی تلگرام:** `AppLinks.officialTelegramChannelURL` روی کانال رسمی `https://t.me/hell_coder` تنظیم شده است و کارت «عضویت در کانال رسمی تلگرام» به‌طور خودکار در پایین فهرست کانال‌ها و بالای تب درباره نمایش داده می‌شود.
 
 ## نکات پیاده‌سازی
 

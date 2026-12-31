@@ -2,7 +2,7 @@
 
 Single theme source: `ios/Shared/HellboyTheme.swift` (mirrors `ios/design/tokens.json`).
 Every screen — Channels list, category chips, channel cards, player overlay, Live Island
-preview/editor, Tools/STT, Lock Screen card and the Persian Dynamic Island — reads colors,
+preview/editor, About, Lock Screen card and the Persian Dynamic Island — reads colors,
 radii, spacing, typography and glow from `HellboyTheme`. No raw hex in views.
 
 ## Roles
@@ -80,10 +80,9 @@ radii, spacing, typography and glow from `HellboyTheme`. No raw hex in views.
 - minimal: symbol 13/700 tone color
 - keylineTint: tone color (`IslandTone.color` → `HellboyTheme` roles)
 
-### Tools / STT screen
-- provider segmented pills: active gradient crimson with `on-accent`; inactive `surface-high` + `border`
-- key field boundary `border-input`; stored badge `success`; errors `warning`
-- tunnel/sideload bullets: role icon + 12.5 `text-muted`
+### About screen
+- voice, tunnel and sideload bullets: role icon + 12.5 `text-muted`
+- no API-key fields or provider picker; voice-to-text and translation are native to Telegram 13.5.0
 - Telegram channel CTA (`TelegramChannelCTA`): shown when `AppLinks.officialTelegramChannelURL` is set (`https://t.me/hell_coder`); displays ember-outlined card «عضویت در کانال رسمی تلگرام» with arrow icon.
 
 ## Motion

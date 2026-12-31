@@ -3,7 +3,7 @@ import SwiftUI
 enum AppTab: String, CaseIterable, Identifiable {
     case tv
     case island
-    case tools
+    case about
 
     var id: String { rawValue }
 
@@ -11,7 +11,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .tv: return L10n("tab.tv", "Hellboy TV")
         case .island: return L10n("tab.island", "لایو آیلند")
-        case .tools: return L10n("tab.tools", "ابزارها")
+        case .about: return L10n("tab.about", "درباره")
         }
     }
 
@@ -19,7 +19,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .tv: return "tv.fill"
         case .island: return "dot.radiowaves.left.and.right"
-        case .tools: return "wrench.and.screwdriver.fill"
+        case .about: return "info.circle.fill"
         }
     }
 }
@@ -36,8 +36,8 @@ struct RootView: View {
                     HellboyTVView()
                 case .island:
                     LiveIslandView()
-                case .tools:
-                    ToolsView()
+                case .about:
+                    AboutView()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

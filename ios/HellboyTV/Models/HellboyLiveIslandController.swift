@@ -69,13 +69,6 @@ final class HellboyLiveIslandController: ObservableObject {
             compactText = L10n("island.tunnel.compact", "اتصال")
             tone = .ok
             showsTimer = true
-        case .stt:
-            title = L10n("island.stt.title", "تبدیل ویس")
-            subtitle = L10n("island.stt.subtitle", "فارسی به متن")
-            status = L10n("island.stt.status", "در حال پردازش صدا")
-            compactText = L10n("island.stt.compact", "ویس")
-            tone = .progress
-            showsTimer = false
         }
     }
 

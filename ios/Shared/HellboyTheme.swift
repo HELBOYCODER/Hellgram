@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// Compiled into both the `HellboyTV` app target and the `HellboyLiveIslandExtension`
 /// (ActivityKit / Dynamic Island) target so every surface — home header, category chips,
-/// channel cards, player overlay, Live Island preview, Tools/STT screen, Lock Screen card and
+/// channel cards, player overlay, Live Island preview, About screen, Lock Screen card and
 /// Persian Dynamic Island — reads the same colors, borders, radii, typography, spacing and
 /// glow values.
 ///

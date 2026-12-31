@@ -154,6 +154,13 @@ jobs:
           }
           echo "https://t.me/hell_coder found in HellboyTV binary"
 
+          echo "== No custom STT / API-key remnants =="
+          if grep -E 'api\.groq\.com|api\.openai\.com|audio/transcriptions|stt\.apiKey|stt\.provider|stt\.endpoint|stt\.model|KeychainStore|tools\.stt' "$RUNNER_TEMP/app_strings.txt"; then
+            echo "::error::Leftover custom STT / API-key strings found in the app binary"
+            exit 1
+          fi
+          echo "no custom STT/API-key remnants in HellboyTV binary"
+
       - name: Package unsigned IPA
         id: package
         shell: bash
