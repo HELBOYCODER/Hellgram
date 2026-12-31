@@ -23,7 +23,7 @@ concurrency:
 jobs:
   build-ipa:
     name: Build HellgramCompanion unsigned IPA
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
 
     steps:
