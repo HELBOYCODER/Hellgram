@@ -53,7 +53,7 @@ struct LockScreenIslandView: View {
                 Image(systemName: "flame.fill")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundColor(HellboyTheme.ember)
-                Text("Hellboy TV")
+                Text(L10n("app.name", "Hellgram"))
                     .font(.system(size: 11, weight: .heavy))
                     .foregroundColor(HellboyTheme.accentText)
                 Spacer(minLength: 4)

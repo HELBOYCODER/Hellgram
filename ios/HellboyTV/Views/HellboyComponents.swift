@@ -182,7 +182,7 @@ struct PillButtonStyle: ButtonStyle {
 // MARK: - Official Telegram channel CTA
 
 /// Hellboy-themed «عضویت در کانال رسمی تلگرام» card.
-/// Hidden while `AppLinks.officialTelegramChannelURL` is `nil` (no verified channel handle yet).
+/// Shown when `AppLinks.officialTelegramChannelURL` is set (official channel: t.me/hell_coder).
 struct TelegramChannelCTA: View {
     var body: some View {
         if let url = AppLinks.officialTelegramChannelURL {

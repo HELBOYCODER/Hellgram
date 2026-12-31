@@ -1,6 +1,6 @@
-name: Hellboy TV (iOS) — unsigned IPA
+name: Hellgram (iOS) — unsigned IPA
 
-# Hellboy TV shares the repo with Hellgram; this workflow only builds the new
+# Hellgram shares the repo with the Android app; this workflow only builds the new
 # `feature/hellboy-tv-ios` branch / PRs whose base is that branch, plus manual runs.
 # The macOS build uses the macos-15-intel runner on purpose: macos-15 (arm64) runners stall in
 # this repository, while `generic/platform=iOS` still compiles native arm64 iOS binaries.
@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   build-ipa:
-    name: Build HellboyTV unsigned IPA
+    name: Build Hellgram unsigned IPA
     runs-on: macos-15-intel
     timeout-minutes: 45
 
@@ -78,7 +78,7 @@ jobs:
             DEVELOPMENT_TEAM="" \
             build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
 
-      - name: Verify HellboyTV.app and Live Island extension
+      - name: Verify Hellgram app bundle and Live Island extension
         shell: bash
         run: |
           set -euo pipefail
@@ -115,7 +115,7 @@ jobs:
           echo "CFBundleIdentifier=$BUNDLE_ID"
           echo "NSSupportsLiveActivities=$LIVE_ACTIVITIES"
           echo "MinimumOSVersion=$MIN_OS"
-          test "$DISPLAY_NAME" = "Hellboy TV"
+          test "$DISPLAY_NAME" = "Hellgram"
           test "$BUNDLE_ID" = "ir.kalaqertas.hellboytv"
           test "$LIVE_ACTIVITIES" = "true"
           test "$MIN_OS" = "16.2"
@@ -138,10 +138,20 @@ jobs:
           echo "== Extension Info.plist =="
           EXT_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$EXT/Info.plist")"
           EXT_POINT="$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$EXT/Info.plist")"
+          EXT_DISPLAY="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$EXT/Info.plist")"
           echo "CFBundleIdentifier=$EXT_ID"
           echo "NSExtensionPointIdentifier=$EXT_POINT"
+          echo "CFBundleDisplayName=$EXT_DISPLAY"
           test "$EXT_ID" = "ir.kalaqertas.hellboytv.liveisland"
           test "$EXT_POINT" = "com.apple.widgetkit-extension"
+          test "$EXT_DISPLAY" = "Hellgram Live Island"
+
+          echo "== Telegram channel URL compiled into binary =="
+          if ! strings "$APP/HellboyTV" | grep -Fq "https://t.me/hell_coder"; then
+            echo "::error::Official Telegram channel URL is missing from the app binary"
+            exit 1
+          fi
+          echo "https://t.me/hell_coder found in HellboyTV binary"
 
       - name: Package unsigned IPA
         id: package
@@ -151,7 +161,7 @@ jobs:
           PRODUCTS="$RUNNER_TEMP/hellboy-tv-build/Build/Products/Release-iphoneos"
           APP="$PRODUCTS/HellboyTV.app"
           STAGE="$RUNNER_TEMP/ipa-stage"
-          IPA="$GITHUB_WORKSPACE/HellboyTV-unsigned.ipa"
+          IPA="$GITHUB_WORKSPACE/Hellgram-unsigned.ipa"
 
           rm -rf "$STAGE" "$IPA"
           mkdir -p "$STAGE/Payload"
@@ -172,8 +182,8 @@ jobs:
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HellboyTV-unsigned-ipa
-          path: HellboyTV-unsigned.ipa
+          name: Hellgram-unsigned-ipa
+          path: Hellgram-unsigned.ipa
           if-no-files-found: error
           retention-days: 30
 
@@ -181,7 +191,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hellboy-tv-build-log
+          name: hellgram-build-log
           path: |
             ${{ runner.temp }}/xcodebuild.log
             ${{ runner.temp }}/ipa.sha256

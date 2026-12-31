@@ -24,7 +24,7 @@ struct HellboyTVView: View {
             HellboyMark(size: HellboyTheme.Size.headerIcon)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(L10n("app.name", "Hellboy TV"))
+                Text(L10n("app.name", "Hellgram"))
                     .font(HellboyTheme.Typography.xl)
                     .foregroundColor(HellboyTheme.textPrimary)
                 Text(String(format: L10n("tv.subtitle", "پخش زندهٔ %@ کانال فارسی و ایرانی"), store.channels.count.faDigits))

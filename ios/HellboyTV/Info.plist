@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>fa</string>
 	<key>CFBundleDisplayName</key>
-	<string>Hellboy TV</string>
+	<string>Hellgram</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIconName</key>

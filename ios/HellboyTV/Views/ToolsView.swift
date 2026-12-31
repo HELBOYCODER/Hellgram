@@ -356,7 +356,7 @@ struct ToolsView: View {
                 tint: HellboyTheme.accentText,
                 text: L10n(
                     "tools.sideload.b1",
-                    "فایل HellboyTV-unsigned.ipa را با AltStore، SideStore یا Sideloadly امضا و نصب کنید؛ iOS استوک IPA بدون امضا را مستقیم نصب نمی‌کند."
+                    "فایل Hellgram-unsigned.ipa را با AltStore، SideStore یا Sideloadly امضا و نصب کنید؛ iOS استوک IPA بدون امضا را مستقیم نصب نمی‌کند."
                 )
             )
             bullet(
@@ -393,11 +393,11 @@ struct ToolsView: View {
         VStack(alignment: .leading, spacing: HellboyTheme.Spacing.sm) {
             SectionTitle(
                 L10n("tools.about.title", "درباره"),
-                subtitle: L10n("tools.about.subtitle", "Hellboy TV 1.0.0")
+                subtitle: L10n("tools.about.subtitle", "Hellgram 1.0.0")
             )
             Text(L10n(
                 "tools.about.body",
-                "اپ مستقل SwiftUI برای Hellboy TV، لایو آیلند فارسی و ابزارهای همراه. فهرست کانال‌ها از دادهٔ عمومی iptv-org (فارسی/ایران) و پایگاه‌دادهٔ Helboy TV / Suni TV (MIT) ساخته شده و داخل بستهٔ اپ است؛ هیچ کلید خصوصی یا اطلاعات شخصی در اپ قرار ندارد."
+                "اپ مستقل SwiftUI برای Hellgram با بخش تلویزیون Hellboy TV، لایو آیلند فارسی و ابزارهای همراه. فهرست کانال‌ها از دادهٔ عمومی iptv-org (فارسی/ایران) و پایگاه‌دادهٔ Helboy TV / Suni TV (MIT) ساخته شده و داخل بستهٔ اپ است؛ هیچ کلید خصوصی یا اطلاعات شخصی در اپ قرار ندارد."
             ))
                 .font(HellboyTheme.Typography.sm)
                 .foregroundColor(HellboyTheme.textSecondary)

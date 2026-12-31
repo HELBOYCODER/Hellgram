@@ -100,7 +100,7 @@ final class HellboyLiveIslandController: ObservableObject {
         guard isEnabled else {
             lastError = L10n(
                 "island.error.disabled",
-                "لایو اکتیویتی روی این دستگاه غیرفعال است (تنظیمات › Hellboy TV › Live Activities)."
+                "لایو اکتیویتی روی این دستگاه غیرفعال است (تنظیمات › Hellgram › Live Activities)."
             )
             return
         }

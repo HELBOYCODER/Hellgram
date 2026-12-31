@@ -1,12 +1,12 @@
-# Hellboy TV (iOS) — تم مشکی/قرمز Hellboy + لایو آیلند فارسی
+# Hellgram (iOS) — تم مشکی/قرمز Hellboy + لایو آیلند فارسی
 
-اپ مستقل SwiftUI برای iOS 16.2+ با هویت و تم اختصاصی **Hellboy TV** (مشکی اوبسیدین و قرمز کریمسون) که سه بخش دارد:
+اپ مستقل SwiftUI برای iOS 16.2+ با برند **Hellgram** و بخش تلویزیون **Hellboy TV**؛ هویت و تم اختصاصی مشکی اوبسیدین و قرمز کریمسون که سه بخش دارد:
 
 | تب | کار |
 |---|---|
 | **Hellboy TV** | فهرست کانال‌های فارسی/ایرانی (۲۰۹ کانال از دادهٔ عمومی iptv-org و Helboy TV / Suni TV)، فیلتر دسته‌بندی، جست‌وجوی فارسی (نرمال‌سازی ی/ک و نیم‌فاصله) و پخش HLS با `AVPlayer` و کنترل‌های فارسی |
 | **لایو آیلند** | شروع / به‌روزرسانی / پایان یک Live Activity واقعی `ActivityKit` با نمای Dynamic Island راست‌به‌چپ (حالت‌های Hellboy TV، وضعیت اتصال، تبدیل ویس) + پیش‌نمایش داخل اپ |
-| **ابزارها** | رابط STT با ذخیرهٔ امن کلید API در iOS Keychain (بدون هیچ کلید hard-code) + توضیح صریح محدودیت‌های تونل و سایدلود + کارت «عضویت در کانال رسمی تلگرام» (فعلاً پنهان تا وقتی لینک تأییدشدهٔ کانال ثبت شود) |
+| **ابزارها** | رابط STT با ذخیرهٔ امن کلید API در iOS Keychain (بدون هیچ کلید hard-code) + توضیح صریح محدودیت‌های تونل و سایدلود + کارت «عضویت در کانال رسمی تلگرام» (فعال با کانال رسمی `https://t.me/hell_coder`) |
 
 ساختار پروژه با **XcodeGen** (`project.yml`) ساخته می‌شود و یک workflow در
 `.github/workflows/hellboy-tv-ipa.yml` روی runner مک `macos-15-intel` (همان macOS 15 با Xcode 16.4) بیلد بدون امضا و بسته‌بندی `.ipa` را انجام می‌دهد.
@@ -15,12 +15,13 @@
 
 | مورد | مقدار |
 |---|---|
-| نام نمایشی | `Hellboy TV` (`CFBundleDisplayName`) |
+| نام نمایشی | `Hellgram` (`CFBundleDisplayName`) |
+| نام نمایشی افزونهٔ لایو آیلند | `Hellgram Live Island` (`CFBundleDisplayName`) |
 | Bundle ID اپ | `ir.kalaqertas.hellboytv` |
 | Bundle ID افزونهٔ لایو آیلند | `ir.kalaqertas.hellboytv.liveisland` |
-| خروجی بیلد | `HellboyTV.app` + `PlugIns/HellboyLiveIslandExtension.appex` |
-| نام فایل IPA | `HellboyTV-unsigned.ipa` |
-| Artifact گیت‌هاب | `HellboyTV-unsigned-ipa` |
+| خروجی بیلد | `HellboyTV.app` (نمایش `Hellgram`) + `PlugIns/HellboyLiveIslandExtension.appex` |
+| نام فایل IPA | `Hellgram-unsigned.ipa` |
+| Artifact گیت‌هاب | `Hellgram-unsigned-ipa` |
 | Scheme / پروژه | `HellboyTV` / `HellboyTV.xcodeproj` |
 | Deep link | `hellboytv://island` (فقط همین مسیر پذیرفته می‌شود) |
 
@@ -95,13 +96,13 @@ ios/
 │   ├── HellboyLiveIslandWidget.swift      # expanded، compact، minimal، Lock Screen
 │   └── Info.plist                         # NSExtensionPointIdentifier = com.apple.widgetkit-extension
 └── Shared/
-    ├── HellboyTheme.swift                 # تم یکپارچهٔ Hellboy TV (اپ + افزونه)
+    ├── HellboyTheme.swift                 # تم یکپارچهٔ Hellgram / Hellboy TV (اپ + افزونه)
     ├── HellboyIslandComponents.swift      # اجزای مشترک ویجت/پیش‌نمایش
     ├── HellboyActivityAttributes.swift    # ActivityAttributes + ContentState مشترک
     ├── IslandTone+Color.swift             # نگاشت لحن‌ها به توکن‌های HellboyTheme
     ├── Color+Hex.swift
     ├── L10n.swift                         # کمک‌تابع بومی‌سازی مشترک
-    ├── AppLinks.swift                     # لینک کانال تلگرام (فعلاً nil تا تأیید دستهٔ رسمی)
+    ├── AppLinks.swift                     # لینک کانال رسمی تلگرام (https://t.me/hell_coder)
     └── Resources/fa.lproj/Localizable.strings  # تمام رشته‌های فارسی اپ و افزونه
 ```
 
@@ -139,9 +140,9 @@ Workflow: `.github/workflows/hellboy-tv-ipa.yml`
 - Triggers: `push` روی برنچ `feature/hellboy-tv-ios` و `pull_request` با base همان برنچ (مسیرهای `ios/**` و خود workflow)، به‌علاوهٔ `workflow_dispatch`.
 - Runner: `macos-15-intel` (macOS 15 اینتل با Xcode 16.4؛ خروجی برنامه هم arm64 است چون برای `generic/platform=iOS` بیلد می‌شود). runnerهای `macos-15` (arm64) در این ریپو در صف گیر می‌کنند.
 - Concurrency: گروه `hellboy-tv-ipa-${{ github.head_ref || github.ref }}` با `cancel-in-progress: true` تا اجرای تکراری push/PR با هم دعوا نکنند.
-- مراحل: نصب `xcodegen` (اگر لازم باشد) → `xcodegen generate` → `xcodebuild` برای `generic/platform=iOS` Release با `CODE_SIGNING_ALLOWED=NO` → بررسی وجود `HellboyTV.app` و `HellboyTV.app/PlugIns/HellboyLiveIslandExtension.appex`، معماری arm64، `CFBundleDisplayName=Hellboy TV`، `CFBundleIdentifier=ir.kalaqertas.hellboytv`، `NSSupportsLiveActivities=true`، `MinimumOSVersion=16.2`، وجود AppIcon و `HelboyChannels.json` (حداقل ۲۰۰ کانال) → ساخت `Payload/` و `zip -qry HellboyTV-unsigned.ipa` → محاسبهٔ SHA-256 → آپلود artifactها.
+- مراحل: نصب `xcodegen` (اگر لازم باشد) → `xcodegen generate` → `xcodebuild` برای `generic/platform=iOS` Release با `CODE_SIGNING_ALLOWED=NO` → بررسی وجود `HellboyTV.app` و `HellboyTV.app/PlugIns/HellboyLiveIslandExtension.appex`، معماری arm64، `CFBundleDisplayName=Hellgram`، `CFBundleDisplayName=Hellgram Live Island` در افزونه، `CFBundleIdentifier=ir.kalaqertas.hellboytv`، `NSSupportsLiveActivities=true`، `MinimumOSVersion=16.2`، وجود AppIcon و `HelboyChannels.json` (حداقل ۲۰۰ کانال)، وجود `https://t.me/hell_coder` در باینری اپ → ساخت `Payload/` و `zip -qry Hellgram-unsigned.ipa` → محاسبهٔ SHA-256 → آپلود artifactها.
 
-خروجی artifact: **`HellboyTV-unsigned-ipa`** (فایل `HellboyTV-unsigned.ipa`) و **`hellboy-tv-build-log`** (لاگ `xcodebuild` و فایل SHA-256).
+خروجی artifact: **`Hellgram-unsigned-ipa`** (فایل `Hellgram-unsigned.ipa`) و **`hellgram-build-log`** (لاگ `xcodebuild` و فایل SHA-256).
 
 ## نصب روی iPhone (فایل unsigned)
 
@@ -149,9 +150,9 @@ Workflow: `.github/workflows/hellboy-tv-ipa.yml`
 
 ### AltStore / SideStore
 1. AltServer (ویندوز/مک) یا SideStore را طبق راهنمای رسمی روی دستگاه راه‌اندازی کنید (SideStore به StosVPN یا روش جفت‌سازی نیاز دارد).
-2. فایل `HellboyTV-unsigned.ipa` را در Files / iCloud Drive دستگاه قرار دهید یا لینک artifact را در AltStore باز کنید.
+2. فایل `Hellgram-unsigned.ipa` را در Files / iCloud Drive دستگاه قرار دهید یا لینک artifact را در AltStore باز کنید.
 3. در AltStore روی `+` بزنید و فایل IPA را انتخاب کنید. AltStore کل بسته را — هم اپ و هم افزونهٔ `PlugIns/HellboyLiveIslandExtension.appex` — با شناسه و Apple ID شما دوباره امضا می‌کند.
-4. بعد از نصب، اپ را یک بار باز کنید تا Live Activity مجاز شود؛ در iOS: **Settings → Hellboy TV → Live Activities** باید روشن باشد.
+4. بعد از نصب، اپ را یک بار باز کنید تا Live Activity مجاز شود؛ در iOS: **Settings → Hellgram → Live Activities** باید روشن باشد.
 
 ### Sideloadly
 1. Sideloadly را روی مک/ویندوز نصب کنید، IPA را بکشید داخل پنجره، Apple ID خود را وارد کنید.
@@ -175,7 +176,7 @@ TrollStore فقط روی iOS 14.0–16.6.1، 16.7 RC و 17.0 کار می‌کن�
 10. **کانال‌ها:** فهرست ۲۰۹ کانال HLS فارسی/ایرانی از دادهٔ عمومی iptv-org (`languages/fas` + `countries/ir`) و پایگاه‌دادهٔ Helboy TV / Suni TV (MIT) داخل `HelboyChannels.json` است. کانال‌های DASH (`.mpd`) و YouTube-only حذف شده‌اند چون `AVPlayer` آن‌ها را پخش نمی‌کند. خطای پخش با `PlaybackRetryPolicy` مدیریت می‌شود: حداکثر **۶ تلاش** با backoff نمایی ۱، ۲، ۴، ۸، ۱۶ و ۱۶ ثانیه (±۲۰٪ jitter)، جابه‌جایی به استریم بعدی در صورت وجود، و صفر شدن بودجه فقط بعد از ۱۰ ثانیه پخش پایدار؛ در پایان صفحهٔ خطای نهایی با «تلاش دوباره» و «بستن».
 11. **ATS:** فقط `NSAllowsArbitraryLoadsForMedia = true` تنظیم شده (برای استریم‌های HTTP عمومی پلیر)؛ دور زدن سراسری TLS انجام نشده و پروب/WebView ناامن وجود ندارد.
 12. **لوگوها:** بعضی لوگوها SVG هستند و `AsyncImage` آن‌ها را نشان نمی‌دهد؛ در این حالت حروف اول نام کانال نمایش داده می‌شود.
-13. **کانال رسمی تلگرام:** هیچ لینک کانال تلگرامِ تأییدشده‌ای در ریپو نبود (تنها لینک تلگرام موجود، `https://t.me/HellboyBot` در `InuSettingsActivity.kt` است که یک ربات است، نه کانال). بنابراین `AppLinks.officialTelegramChannelURL` عمداً `nil` است و کارت «عضویت در کانال رسمی تلگرام» تا ثبت handle دقیق پنهان می‌ماند؛ با پر کردن آن، کارت به‌طور خودکار در پایین فهرست کانال‌ها و بالای تب ابزارها ظاهر می‌شود.
+13. **کانال رسمی تلگرام:** `AppLinks.officialTelegramChannelURL` روی کانال رسمی `https://t.me/hell_coder` تنظیم شده است و کارت «عضویت در کانال رسمی تلگرام» به‌طور خودکار در پایین فهرست کانال‌ها و بالای تب ابزارها نمایش داده می‌شود.
 
 ## نکات پیاده‌سازی
 

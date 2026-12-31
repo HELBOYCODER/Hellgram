@@ -1,8 +1,8 @@
-/* Hellboy TV — Persian (fa) base localization.
+/* Hellgram — Persian (fa) base localization.
    Shared by the HellboyTV app target and the HellboyLiveIslandExtension widget target.
    Rules: Persian ی/ک, نیم‌فاصله, no em dash, consistent «تلاش دوباره», RTL isolates around placeholders. */
 
-"app.name" = "Hellboy TV";
+"app.name" = "Hellgram";
 "tab.tv" = "Hellboy TV";
 "tab.island" = "لایو آیلند";
 "tab.tools" = "ابزارها";
@@ -94,7 +94,7 @@
 "island.stt.subtitle" = "فارسی به متن";
 "island.stt.status" = "در حال پردازش صدا";
 "island.stt.compact" = "ویس";
-"island.error.disabled" = "لایو اکتیویتی روی این دستگاه غیرفعال است (تنظیمات › Hellboy TV › Live Activities).";
+"island.error.disabled" = "لایو اکتیویتی روی این دستگاه غیرفعال است (تنظیمات › Hellgram › Live Activities).";
 "island.error.request" = "ساخت لایو آیلند ناموفق بود: ⁨%@⁩";
 
 /* Live Island tab */
@@ -154,15 +154,15 @@
 "tools.tunnel.b3" = "پخش Hellboy TV مستقیماً با AVPlayer انجام می‌شود؛ برای شبکه‌های فیلترشده اگر استریم باز نشد، از خطای اپ یا شبکهٔ دیگری استفاده کنید.";
 "tools.sideload.title" = "نصب و محدودیت‌های نسخهٔ بدون امضا";
 "tools.sideload.subtitle" = "قبل از نصب بخوانید";
-"tools.sideload.b1" = "فایل HellboyTV-unsigned.ipa را با AltStore، SideStore یا Sideloadly امضا و نصب کنید؛ iOS استوک IPA بدون امضا را مستقیم نصب نمی‌کند.";
+"tools.sideload.b1" = "فایل Hellgram-unsigned.ipa را با AltStore، SideStore یا Sideloadly امضا و نصب کنید؛ iOS استوک IPA بدون امضا را مستقیم نصب نمی‌کند.";
 "tools.sideload.b2" = "با Apple ID رایگان، اپ و افزونهٔ ویجت هر ۷ روز منقضی می‌شوند و باید دوباره امضا شوند.";
 "tools.sideload.b3" = "افزونهٔ HellboyLiveIslandExtension.appex باید همراه اپ دوباره امضا شود؛ اگر ابزار سایدلود افزونه را امضا نکند، Dynamic Island و صفحهٔ قفل ظاهر نمی‌شود.";
 "tools.sideload.b4" = "آپدیت از راه دور Live Activity (APNs) و تونل Network Extension نیازمند حساب Developer پولی هستند.";
 "tools.about.title" = "درباره";
-"tools.about.subtitle" = "Hellboy TV 1.0.0";
-"tools.about.body" = "اپ مستقل SwiftUI برای Hellboy TV، لایو آیلند فارسی و ابزارهای همراه. فهرست کانال‌ها از دادهٔ عمومی iptv-org (فارسی/ایران) و پایگاه‌دادهٔ Helboy TV / Suni TV (MIT) ساخته شده و داخل بستهٔ اپ است؛ هیچ کلید خصوصی یا اطلاعات شخصی در اپ قرار ندارد.";
+"tools.about.subtitle" = "Hellgram 1.0.0";
+"tools.about.body" = "اپ مستقل SwiftUI برای Hellgram با بخش تلویزیون Hellboy TV، لایو آیلند فارسی و ابزارهای همراه. فهرست کانال‌ها از دادهٔ عمومی iptv-org (فارسی/ایران) و پایگاه‌دادهٔ Helboy TV / Suni TV (MIT) ساخته شده و داخل بستهٔ اپ است؛ هیچ کلید خصوصی یا اطلاعات شخصی در اپ قرار ندارد.";
 "tools.about.tagline" = "بدون ردیابی • بدون تبلیغات • بدون کلید hard-code";
 
-/* Official Telegram channel CTA (hidden while AppLinks.officialTelegramChannelURL is nil) */
+/* Official Telegram channel CTA (shown while AppLinks.officialTelegramChannelURL is set) */
 "telegram.cta.title" = "عضویت در کانال رسمی تلگرام";
 "telegram.cta.subtitle" = "اطلاع‌رسانی و نسخه‌های تازه در کانال تلگرام Hellboy";

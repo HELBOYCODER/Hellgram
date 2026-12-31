@@ -84,7 +84,7 @@ radii, spacing, typography and glow from `HellboyTheme`. No raw hex in views.
 - provider segmented pills: active gradient crimson with `on-accent`; inactive `surface-high` + `border`
 - key field boundary `border-input`; stored badge `success`; errors `warning`
 - tunnel/sideload bullets: role icon + 12.5 `text-muted`
-- Telegram channel CTA (`TelegramChannelCTA`): hidden unless `AppLinks.officialTelegramChannelURL` is set; when set shows ember-outlined card «عضویت در کانال رسمی تلگرام» with arrow icon.
+- Telegram channel CTA (`TelegramChannelCTA`): shown when `AppLinks.officialTelegramChannelURL` is set (`https://t.me/hell_coder`); displays ember-outlined card «عضویت در کانال رسمی تلگرام» with arrow icon.
 
 ## Motion
 - chip/tab selection: `easeInOut 0.15s`; player controls fade `0.22s`; live pulse: opacity 1.0↔0.35, 1.1s repeat.
