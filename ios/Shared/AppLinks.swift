@@ -8,7 +8,7 @@ import Foundation
 /// `src/kotlin/ui/settings/InuSettingsActivity.kt` as a bot, not a channel), so nothing is
 /// guessed here. While it is `nil`, `TelegramChannelCTA` hides itself.
 public enum AppLinks {
-    public static let officialTelegramChannelURL: URL? = nil
+    public static let officialTelegramChannelURL: URL? = URL(string: "https://t.me/hell_coder")
 
     /// Repository of the Hellboy TV / Hellgram project.
     public static let sourceRepositoryURL = URL(string: "https://github.com/HELBOYCODER/Hellgram")
