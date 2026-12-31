@@ -71,7 +71,7 @@ xcodebuild \
 
 Workflow: `.github/workflows/ios-companion-ipa.yml`
 
-- Triggers: `push` روی برنچ `feature/ios-companion` (مسیرهای `ios/**`)، `pull_request` و `workflow_dispatch`.
+- Triggers: `pull_request` به مقصد `main` (مسیرهای `ios/**` و خود workflow)، `push` فقط روی `main`، و `workflow_dispatch` برای اجرای دستی روی هر برنچ. این تنظیم برای هر تغییر فقط یک اجرا می‌سازد و اجرای تکراری `push` و `pull_request` روی یک کامیت نمی‌سازد.
 - Runner: `macos-15-intel` (macOS 15 اینتل با Xcode 16.4؛ خروجی برنامه هم arm64 است چون برای `generic/platform=iOS` بیلد می‌شود). ابتدا `macos-15` (arm64) تنظیم بود، اما به‌خاطر کمبود ظرفیت runnerهای arm64 گیت‌هاب، job بعد از حدود ۱۵ دقیقه با پیام «The job was not acquired by Runner of type hosted even after multiple attempts» لغو شد؛ روی `macos-15-intel` بلافاصله اجرا و سبز شد.
 - مراحل: نصب `xcodegen` (اگر لازم باشد) → `xcodegen generate` → `xcodebuild` برای `generic/platform=iOS` Release با `CODE_SIGNING_ALLOWED=NO` → بررسی وجود `HellgramCompanion.app` و `HellgramCompanion.app/PlugIns/HellgramLiveIslandExtension.appex` → ساخت `Payload/` و `zip -qry HellgramCompanion-unsigned.ipa` → آپلود به‌عنوان artifact گیت‌هاب.
 

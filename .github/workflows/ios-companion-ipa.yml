@@ -1,13 +1,19 @@
 name: iOS Companion — unsigned IPA
 
+# One build per change: pull requests targeting main build on `pull_request`, and pushes build
+# on `main` only. A branch push therefore never starts a second run next to the PR run for the
+# same commit (the old push+pull_request pair on feature/ios-companion cancelled each other and
+# left the PR check UNSTABLE). Manual runs stay available through workflow_dispatch.
 on:
-  push:
+  pull_request:
     branches:
-      - feature/ios-companion
+      - main
     paths:
       - 'ios/**'
       - '.github/workflows/ios-companion-ipa.yml'
-  pull_request:
+  push:
+    branches:
+      - main
     paths:
       - 'ios/**'
       - '.github/workflows/ios-companion-ipa.yml'
@@ -16,8 +22,9 @@ on:
 permissions:
   contents: read
 
+# A new commit on the same PR (or the same ref) supersedes the run still in progress there.
 concurrency:
-  group: ios-companion-ipa-${{ github.ref }}
+  group: ios-companion-ipa-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
