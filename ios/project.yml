@@ -1,0 +1,77 @@
+name: HellgramCompanion
+
+options:
+  developmentLanguage: fa
+  deploymentTarget:
+    iOS: "16.2"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.2"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    CLANG_ANALYZER_NONNULL: YES
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+
+targets:
+  HellgramCompanion:
+    type: application
+    platform: iOS
+    sources:
+      - path: HellgramCompanion
+        excludes:
+          - "Info.plist"
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ir.kalaqertas.hellgram
+        PRODUCT_NAME: HellgramCompanion
+        INFOPLIST_FILE: HellgramCompanion/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    dependencies:
+      - target: HellgramLiveIslandExtension
+        embed: true
+
+  HellgramLiveIslandExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: HellgramLiveIslandExtension
+        excludes:
+          - "Info.plist"
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ir.kalaqertas.hellgram.liveisland
+        PRODUCT_NAME: HellgramLiveIslandExtension
+        INFOPLIST_FILE: HellgramLiveIslandExtension/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+
+schemes:
+  HellgramCompanion:
+    build:
+      targets:
+        HellgramCompanion: all
+        HellgramLiveIslandExtension: all
+    run:
+      config: Debug
+    archive:
+      config: Release
