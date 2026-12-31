@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Persian translations for the core Hellboy TV / Hellboy Tunnel / Voice-to-Text / Pill UI (P2-01) -->
+    <string name="InuMapsHeader">نقشه‌ها</string>
+    <string name="InuMapProvider">سرویس نقشه</string>
+    <string name="InuMapProviderGoogle">گوگل مپ</string>
+    <string name="InuMapProviderOsmLite">اوپن‌استریت‌مپ (سبک)</string>
+    <string name="InuMapPreviewProvider">سرویس پیش‌نمایش نقشه</string>
+    <string name="InuMapPreviewProviderTelegram">تلگرام</string>
+    <string name="InuMapPreviewProviderGoogle">گوگل</string>
+    <string name="InuMapPreviewProviderYandex">یاندکس</string>
+
+    <string name="InuAiApiKeyHint">کلید API</string>
+    <string name="InuAiTranscribeFetchModels">دریافت مدل‌های موجود</string>
+    <string name="InuAiTranscribeFetchModelsEmpty">مدلی پیدا نشد</string>
+    <string name="InuAiTranscribeFetchModelsFailed">دریافت مدل‌ها ناموفق بود: ⁨%1$s⁩</string>
+
+    <string name="InuBuiltInTunnel">تونل Hellboy</string>
+    <string name="InuTunnelStatusOff">قطع</string>
+    <string name="InuTunnelStatusConnecting">در حال اتصال…</string>
+    <string name="InuTunnelStatusConnected">متصل از طریق ⁨%1$s⁩</string>
+    <string name="InuHelboyTv">Helboy TV</string>
+    <string name="InuHelboyTvInfo">تلویزیون زنده، رادیو و وب‌کم، پخش داخل تلگرام</string>
+    <string name="InuHelboySectionTv">کانال‌های تلویزیونی</string>
+    <string name="InuHelboySectionRadio">ایستگاه‌های رادیویی</string>
+    <string name="InuHelboySectionWebcams">وب‌کم‌های زنده</string>
+    <string name="InuHelboySectionFavorites">علاقه‌مندی‌ها</string>
+    <string name="InuHelboySearchHint">جست‌وجوی کانال‌ها</string>
+    <string name="InuHelboyPlay">پخش</string>
+    <string name="InuHelboyAddFavorite">افزودن به علاقه‌مندی‌ها</string>
+    <string name="InuHelboyRemoveFavorite">حذف از علاقه‌مندی‌ها</string>
+    <string name="InuHelboyOnline">آنلاین</string>
+    <string name="InuHelboyOffline">آفلاین</string>
+    <string name="InuHelboyQualityAuto">خودکار</string>
+    <string name="InuProxyFetching">دریافت جدیدترین پروکسی‌ها…</string>
+    <string name="InuProxyFetchDone">⁨%d⁩ پروکسی تازه اضافه شد؛ برای اتصال یکی را انتخاب کنید</string>
+    <string name="InuProxyFetchFailed">دریافت ناموفق بود؛ اتصال را بررسی کنید یا دوباره تلاش کنید</string>
+    <string name="InuHelboyQuality">کیفیت</string>
+    <string name="InuHelboySpeed">سرعت</string>
+    <string name="InuHelboySubtitles">زیرنویس</string>
+    <string name="InuHelboyNativePlayer">پخش با پخش‌کنندهٔ داخلی تلگرام</string>
+    <string name="InuHelboyRetryFailed">اتصال برقرار نشد. دوباره تلاش کنید.</string>
+    <string name="InuHelboyReconnecting">در حال اتصال مجدد… (تلاش ⁨%1$d⁩)</string>
+    <string name="InuHelboySslError">اتصال امن برقرار نشد: گواهی میزبان معتبر نیست.</string>
+    <string name="InuHelboyNoFavorites">هنوز کانال مورد علاقه‌ای ندارید. از فهرست کانال‌ها ستاره بزنید.</string>
+    <string name="InuTunnelConnect">اتصال</string>
+    <string name="InuTunnelDisconnect">قطع اتصال</string>
+    <string name="InuTunnelServers">سریع‌ترین سرورها</string>
+    <string name="InuTunnelFindServers">یافتن سریع‌ترین سرورها</string>
+    <string name="InuTunnelScanLists">در حال دانلود فهرست سرورها…</string>
+    <string name="InuTunnelScanPing">در حال اندازه‌گیری پینگ…</string>
+    <string name="InuTunnelScanTest">در حال آزمایش سرعت واقعی…</string>
+    <string name="InuTunnelScanFailEngine">موتور تونل در این نسخه وجود ندارد</string>
+    <string name="InuTunnelScanFailLists">دانلود فهرست سرورها ممکن نشد</string>
+    <string name="InuTunnelScanFailNone">سرور سالم پیدا نشد؛ دوباره تلاش کنید</string>
+    <string name="InuTunnelServersInfo">فهرست‌های عمومی V2Ray را اسکن می‌کند و ۵ سرور با کمترین تأخیر را نگه می‌دارد. یکی را انتخاب کنید تا ترافیک تلگرام از پورت محلی تونل عبور کند، جدا از فهرست پروکسی شما.</string>
+    <string name="InuTunnelServerRow">⁨%1$d⁩ میلی‌ثانیه · ⁨%2$s⁩</string>
+    <string name="InuTunnelStatusFailed">ناموفق: ⁨%1$s⁩</string>
+    <string name="InuTunnelLogs">گزارش‌ها و خطاها</string>
+    <string name="InuPillStackTunnel">تونل</string>
+    <string name="InuPillStackTunnelOn">تونل روشن</string>
+    <string name="InuPillStackTunnelOff">تونل خاموش</string>
+    <string name="InuAiProvidersGroqInfo">مدل‌های سریع هوش مصنوعی در Groq Cloud. کلید API را از کنسول Groq بگیر:</string>
+    <string name="InuAiProvidersGeminiInfo">مدل‌های Gemini از Google AI Studio. کلید API را از اینجا بگیر:</string>
+    <string name="InuAiProvidersOpenAiInfo">مدل‌های رسمی OpenAI. کلید API را از داشبورد OpenAI بگیر:</string>
+    <string name="InuAiProvidersCustomInfo">هر نقطهٔ پایانی سازگار با OpenAI مثل /v1/chat/completions را وارد کن.</string>
+    <string name="InuAiProvidersUniversalDesc">روی هر ارائه‌دهنده بزن تا کلید و مدلش را تنظیم کنی، بعد ارائه‌دهندهٔ فعال برای چت هوش مصنوعی را انتخاب کن.</string>
+</resources>

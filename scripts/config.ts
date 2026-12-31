@@ -78,6 +78,10 @@ export const forkSyncFiles: ForkSyncFile[] = [
     target: 'TMessagesProj/src/main/res/values-tr',
   },
   {
+    source: 'src/res/values-fa/strings_inu.xml',
+    target: 'TMessagesProj/src/main/res/values-fa',
+  },
+  {
     source: 'src/res/values-night/styles.xml',
     target: 'TMessagesProj/src/main/res/values-night',
     replace: true,

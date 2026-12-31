@@ -15,8 +15,14 @@ import java.net.URI
 //
 // Android's HttpURLConnection consults ProxySelector.getDefault(), so installing a selector here
 // covers every media3 request (playlist + each HLS segment) without touching ExoPlayer internals.
+//
+// P1-01: the selector FAILS CLOSED. It is only installed while the tunnel is the active route
+// (see BuiltInTunnelHelper.installMediaRoute / onConnected / clearMediaRoute). `select()` never
+// returns Proxy.NO_PROXY: if the tunnel port is missing or invalid the request is sent to a dead
+// local port and fails, instead of silently going direct and bypassing Leak Guard.
 object TunnelSocketRoute {
     private const val TAG = "InuTunnelRoute"
+    private const val DEAD_PORT = 1
 
     @Volatile private var installed = false
     @Volatile private var port = 0
@@ -25,7 +31,10 @@ object TunnelSocketRoute {
     @JvmStatic
     @Synchronized
     fun install(httpPort: Int) {
-        if (httpPort <= 0) return
+        if (httpPort <= 0 || httpPort > 65535) {
+            Log.w(TAG, "ignoring invalid tunnel port $httpPort (selector unchanged)")
+            return
+        }
         if (installed) {
             port = httpPort
             return
@@ -39,10 +48,11 @@ object TunnelSocketRoute {
         try {
             ProxySelector.setDefault(object : ProxySelector() {
                 override fun select(uri: URI?): MutableList<Proxy> {
-                    val p = socketProxy(port)
-                    if (p != null) return mutableListOf(p)
-                    // tunnel dropped between requests -> fall back to direct instead of hard-failing
-                    return mutableListOf(Proxy.NO_PROXY)
+                    val p = port
+                    // fail-closed: invalid port -> dead local proxy (connection refused), never direct
+                    val target = if (p in 1..65535) p else DEAD_PORT
+                    if (p !in 1..65535) Log.w(TAG, "tunnel route installed with invalid port $p — failing closed")
+                    return mutableListOf(Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", target)))
                 }
 
                 override fun connectFailed(uri: URI?, sa: SocketAddress?, ioe: IOException?) {
@@ -75,17 +85,6 @@ object TunnelSocketRoute {
             Log.w(TAG, "unable to restore proxy selector", t)
         }
         previous = null
-        Log.i(TAG, "media traffic back to direct")
-    }
-
-    // Only hand out the tunnel when its port is actually listening; otherwise a stale tunnel
-    // would break every HTTP request in the process.
-    private fun socketProxy(httpPort: Int): Proxy? {
-        if (httpPort <= 0) return null
-        return if (BuiltInTunnelHelper.isPortOpen(httpPort)) {
-            Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", httpPort))
-        } else {
-            null
-        }
+        Log.i(TAG, "media traffic back to the default proxy selector")
     }
 }

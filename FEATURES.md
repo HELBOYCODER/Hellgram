@@ -49,14 +49,14 @@ our own layer on top of the inugram patchset: restricted Telegram features, priv
   - **hide sponsored messages**: completely disables Telegram sponsored channel ads and video ads
   - **hide proxy sponsor chat**: blocks the promoted chat/channel some MTProto proxies pin to the top of your chat list while connected
   - **regex content filter**: hide or spoiler-cover messages matching custom regex rules, with per-chat scope, allowlists, and JSON export/import
-- 📡 **Entiny Tunnel** (⚠️ work in progress: untested and may be unstable — please report any bugs): built-in MASQUE / Cloudflare WARP proxy for all Telegram connections with no server or subscription — pick a protocol (MASQUE, WireGuard, WARP-in-WARP, automatic, or nested MASQUE) from the drawer Proxy row or settings; routes the app's SOCKS5 and all WebView traffic through a local loopback while enabled, falls back to your usual proxy/direct settings when off. No "FCAE" branding shown; *engine powered by [FCAE VPN](https://github.com/FCFlenkchy/FCAE_VPN) (GPLv3)*
+- 📡 **Entiny Tunnel** (⚠️ work in progress: untested and may be unstable — please report any bugs): built-in V2Ray tunnel that scrapes 13 public lists and shows the 5 lowest-ping servers to pick from, 5 new ones on every scan; Telegram connects via local 127.0.0.1:1819, separate from your proxy list. *engine powered by [Xray-core](https://github.com/XTLS/Xray-core) (MPL-2.0)*
 
 ### restricted features
 
 - 📡 allow screenshots and screen recording in protected windows, secret chats, expiring media, and protected stories
 - 📡 **hide screenshot notifications**: taking a screenshot in a secret chat no longer alerts the other person
 - 📡 copy text and select messages in protected chats when restricted forwarding bypass is enabled
-- 📡 **local Telegram Premium**: unlock client-side premium UI and limits (badges, custom icons, emoji statuses, translation bar, reactions, animations, and transcription)
+- 📡 **local Telegram Premium**: unlock client-side premium UI and limits (badges, custom icons, emoji statuses, translation bar, reactions, and animations)
 - 📡 **local custom emoji**: send Premium custom emoji without Premium via fallback links
 - 📡 **content protection & forward bypass**:
   - **save any story**: direct download of any story to gallery, bypassing restrictions
@@ -67,7 +67,6 @@ our own layer on top of the inugram patchset: restricted Telegram features, priv
 - 📡 **auto-translate every chat**: chat translation on by default everywhere with per-dialog exception memory - *inspired by [OwlGram](https://github.com/OwlGramDev/OwlGram)*
 - 📡 **LLM translation with conversation context**: feeds recent chat messages as context for improved accuracy, gender, and tone, with temperature control
 - 📡 **translate before sending & input actions**: 3-dots menu on input field with instant draft translation, link preview toggle, find & replace text dialog, and attachment picker, plus text selection translation
-- 📡 **free voice transcription**: transcribe voice notes and video messages via Groq Whisper, Gemini Flash, OpenAI, or Cloudflare AI without Premium
 - 📡 **official-app emulation** (APP_ID 4): direct purchases and premium checkout without official app blocks
 - 📡 **unlimited limits override**: locally raise Telegram's pin, favorites, and folder ceilings without server sync reverts
 - 📡 **skip login code countdown**: tap the countdown timer on the login screen to request a new code immediately - *inspired by [NiagramX](https://github.com/HSSkyBoy/NiagramX)*

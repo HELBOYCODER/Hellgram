@@ -2,6 +2,19 @@ name: Release APK (fork CI, repo keystore)
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Publish a GitHub release with this tag (e.g. v1.1.0); leave empty to only build'
+        required: false
+        default: ''
+      notes:
+        description: 'Release notes (markdown)'
+        required: false
+        default: ''
+      allow_public_keystore:
+        description: 'TEST BUILDS ONLY: build with the upstream public test keystore when KEYSTORE_* secrets are missing (never allowed together with a release tag)'
+        required: false
+        default: 'false'
   push:
     branches:
       - main
@@ -11,7 +24,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -81,6 +94,8 @@ jobs:
           JSON
 
       - name: Set up worktree
+        env:
+          TUNNEL_ABIS: arm64-v8a,armeabi-v7a
         run: bun run setup -- --no-stgit
 
       - name: Stub google-services.json
@@ -94,6 +109,55 @@ jobs:
           echo 'org.gradle.caching=true'                                               >> ~/.gradle/gradle.properties
           echo 'org.gradle.parallel=true'                                              >> ~/.gradle/gradle.properties
           echo 'org.gradle.jvmargs=-Xmx8192m -Dfile.encoding=UTF-8 -XX:+UseParallelGC' >> ~/.gradle/gradle.properties
+
+      # P0-01: never silently sign a release with the upstream public DrKLO keystore.
+      # Set repository secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
+      - name: Configure release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ALLOW_PUBLIC: ${{ github.event.inputs.allow_public_keystore }}
+          RELEASE_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/hellgram-release.keystore"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+            chmod 600 "$KEYSTORE_PATH"
+            echo "RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            # build.gradle reads alias/passwords from worktree/gradle.properties (upstream defaults are public)
+            python3 - "$PWD/worktree/gradle.properties" <<'PY'
+          import os, sys
+          path = sys.argv[1]
+          updates = {
+              "RELEASE_KEY_ALIAS": os.environ["KEY_ALIAS"],
+              "RELEASE_KEY_PASSWORD": os.environ["KEY_PASSWORD"],
+              "RELEASE_STORE_PASSWORD": os.environ["KEYSTORE_PASSWORD"],
+          }
+          lines = open(path, encoding="utf-8").read().splitlines()
+          seen = set()
+          out = []
+          for line in lines:
+              key = line.split("=", 1)[0].strip() if ("=" in line and not line.lstrip().startswith("#")) else None
+              if key in updates:
+                  out.append(f"{key}={updates[key]}")
+                  seen.add(key)
+              else:
+                  out.append(line)
+          for key, value in updates.items():
+              if key not in seen:
+                  out.append(f"{key}={value}")
+          open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+          PY
+            echo "Release signing configured from repository secrets (keystore + alias/passwords)."
+          elif [ "${ALLOW_PUBLIC:-false}" = "true" ] && [ -z "${RELEASE_TAG:-}" ]; then
+            echo "::warning title=Public test keystore::KEYSTORE_* secrets are missing — building with the upstream public test keystore. Do NOT publish or distribute this APK."
+          else
+            echo "::error title=Release signing secrets missing::Set KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD in repository secrets. Refusing to sign a release with the upstream public test keystore. (For a throwaway test build without a tag, dispatch with allow_public_keystore=true.)"
+            exit 1
+          fi
 
       - name: Build release APK (all ABIs)
         working-directory: worktree
@@ -110,6 +174,21 @@ jobs:
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           ls -la "$APK"
 
+      - name: Verify APK signature
+        env:
+          APK_PATH: ${{ steps.apk.outputs.path }}
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          APKSIGNER=""
+          if [ -n "$SDK_ROOT" ] && [ -d "$SDK_ROOT/build-tools" ]; then
+            APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1 || true)
+          fi
+          if [ -z "$APKSIGNER" ]; then APKSIGNER=$(command -v apksigner || true); fi
+          if [ -z "$APKSIGNER" ]; then echo "::error title=apksigner missing::apksigner not found in the Android SDK"; exit 1; fi
+          "$APKSIGNER" verify --print-certs "$APK_PATH"
+          sha256sum "$APK_PATH"
+
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
@@ -117,3 +196,19 @@ jobs:
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish GitHub release
+        if: ${{ github.event.inputs.tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag }}
+          NOTES: ${{ github.event.inputs.notes }}
+          APK_PATH: ${{ steps.apk.outputs.path }}
+        run: |
+          cp "$APK_PATH" "Hellgram-${TAG}-universal.apk"
+          printf '%s\n' "$NOTES" > release-notes.md
+          gh release create "$TAG" "Hellgram-${TAG}-universal.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Hellgram ${TAG}" \
+            --notes-file release-notes.md

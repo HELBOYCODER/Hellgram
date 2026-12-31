@@ -10,7 +10,9 @@ import desu.inugram.helpers.network.TunnelHttpBridge
 // helboy: routes all WebView traffic through the built-in tunnel's local HTTP port
 object HelboyWebViewProxy {
     private const val TAG = "InuHelboyProxy"
-    private var activeRule: String? = null
+    @Volatile private var activeRule: String? = null
+    @Volatile private var desiredRule: String? = null
+    @Volatile private var generation = 0L
 
     @JvmStatic
     fun applyFromTunnel() {
@@ -31,14 +33,17 @@ object HelboyWebViewProxy {
             return
         }
         val rule = "$host:$port"
-        if (activeRule == rule) return
+        if (desiredRule == rule && activeRule == rule) return
+        desiredRule = rule
+        val gen = ++generation
         try {
+            // P1-19: no addDirect() fallback — if the local proxy is down the WebView request must
+            // fail instead of silently leaking direct traffic around the tunnel.
             val config = ProxyConfig.Builder()
                 .addProxyRule(rule)
-                .addDirect()
                 .build()
             ProxyController.getInstance().setProxyOverride(config, { it.run() }) {
-                activeRule = rule
+                if (gen == generation) activeRule = rule
             }
         } catch (e: Throwable) {
             Log.e(TAG, "failed to set WebView proxy", e)
@@ -47,11 +52,17 @@ object HelboyWebViewProxy {
 
     @JvmStatic
     fun clear() {
-        if (activeRule == null) return
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) return
+        // P1-19: always queue a clear (even if activeRule is still null because the async set
+        // callback has not arrived yet); the generation check drops the stale set callback.
+        desiredRule = null
+        val gen = ++generation
         try {
-            ProxyController.getInstance().clearProxyOverride({ it.run() }) { activeRule = null }
-        } catch (_: Throwable) {
+            ProxyController.getInstance().clearProxyOverride({ it.run() }) {
+                if (gen == generation) activeRule = null
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "failed to clear WebView proxy", t)
         }
     }
 }

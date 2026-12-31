@@ -42,13 +42,26 @@ class HelboySeekBar(view: android.content.Context) : View(view) {
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        when (event.action) {
-            MotionEvent.ACTION_DOWN -> { dragging = true; parent?.requestDisallowInterceptTouchEvent(true) }
-            MotionEvent.ACTION_MOVE -> fraction = ((event.x / width).coerceIn(0f, 1f)).toDouble()
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                fraction = ((event.x / width).coerceIn(0f, 1f)).toDouble()
-                onSeek?.invoke(fraction)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                dragging = true
+                parent?.requestDisallowInterceptTouchEvent(true)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (width > 0) fraction = (event.x / width).coerceIn(0f, 1f).toDouble()
+            }
+            MotionEvent.ACTION_UP -> {
+                if (width > 0) {
+                    fraction = (event.x / width).coerceIn(0f, 1f).toDouble()
+                    onSeek?.invoke(fraction)
+                }
                 dragging = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                // P2-02: a cancelled gesture (parent took over, call, etc.) must NOT commit a seek
+                dragging = false
+                parent?.requestDisallowInterceptTouchEvent(false)
             }
         }
         invalidate()

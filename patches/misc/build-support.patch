@@ -458,7 +458,7 @@ index 0000000..0000000 100644
      androidResources {
          noCompress += "pack"
 -        localeFilters += ["zz"]
-+        localeFilters += ["zz", "uk", "ru", "ja", "tr", "zh-rCN"] // inu: keep strings_inu translations
++        localeFilters += ["zz", "uk", "ru", "ja", "tr", "zh-rCN", "fa"] // inu: keep strings_inu translations
      }
  
      signingConfigs {

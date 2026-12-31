@@ -12,11 +12,15 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.Toast
 import desu.inugram.helpers.helboy.HelboyPlayer
 import desu.inugram.helpers.helboy.HelboyStore
 import desu.inugram.helpers.helboy.HelboyWebViewProxy
+import desu.inugram.helpers.network.BuiltInTunnelHelper
 import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.LocaleController
 import org.telegram.messenger.NotificationCenter
+import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.Components.LayoutHelper
@@ -33,6 +37,17 @@ class HelboyWebPlayerActivity(
 
     private var webView: WebView? = null
 
+    // P1-10: bounded reload state — the old code reloaded every 1.5s forever on any error.
+    private var reloadAttempts = 0
+    private var reloadRunnable: Runnable? = null
+    private var resumed = false
+    private var lastTunnelActive: Boolean? = null
+    private var sslBlocked = false
+
+    private companion object {
+        private const val MAX_RELOAD_ATTEMPTS = 3
+    }
+
     // helboy: fallback when the bridge gets a bare URL (channel not in DB anymore)
     private fun fragmentPresentNative(url: String, name: String) {
         val webPage = "file:///android_asset/helboy_player/index.html"
@@ -47,10 +62,18 @@ class HelboyWebPlayerActivity(
         if (id != NotificationCenter.proxySettingsChanged) return@NotificationCenterDelegate
         val web = webView ?: return@NotificationCenterDelegate
         HelboyWebViewProxy.applyFromTunnel()
-        AndroidUtilities.runOnUIThread { web.loadUrl(startUrl) }
+        // P1-10: only reload when the tunnel's active state actually flipped to connected, and only
+        // while this screen is resumed (reloading on every proxy notification lost playback state).
+        val active = BuiltInTunnelHelper.isActive()
+        val changed = lastTunnelActive != active
+        lastTunnelActive = active
+        if (changed && active && resumed && !sslBlocked) {
+            AndroidUtilities.runOnUIThread { web.reload() }
+        }
     }
 
     override fun onFragmentCreate(): Boolean {
+        lastTunnelActive = BuiltInTunnelHelper.isActive()
         NotificationCenter.getGlobalInstance().addObserver(proxyObserver, NotificationCenter.proxySettingsChanged)
         return super.onFragmentCreate()
     }
@@ -102,23 +125,35 @@ class HelboyWebPlayerActivity(
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
 
+            override fun onPageFinished(view: WebView, url: String?) {
+                // a page that loaded successfully resets the reload budget
+                reloadAttempts = 0
+            }
+
             // entiny: keep sub-resource failures from killing playback started over the tunnel, and
             // surface a retry instead of a silent black frame.
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (request.isForMainFrame) {
-                    AndroidUtilities.runOnUIThread({ view.loadUrl(startUrl) }, 1500)
-                }
+                if (request.isForMainFrame && !sslBlocked) scheduleReload()
             }
 
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
-                if (request.isForMainFrame && response.statusCode >= 500) {
-                    AndroidUtilities.runOnUIThread({ view.loadUrl(startUrl) }, 1500)
-                }
+                if (!request.isForMainFrame) return
+                // 4xx (404/403...) is not transient — don't retry it
+                if (response.statusCode in 400..499) return
+                if (response.statusCode >= 500) scheduleReload()
             }
 
             override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
-                // entiny: tunneled/HLS hosts often present odd cert chains; proceed rather than fail hard
-                handler.proceed()
+                // P1-09: never proceed() on a certificate error — cancel and tell the user.
+                handler.cancel()
+                sslBlocked = true
+                view.stopLoading()
+                AndroidUtilities.runOnUIThread {
+                    try {
+                        Toast.makeText(view.context, LocaleController.getString(R.string.InuHelboySslError), Toast.LENGTH_LONG).show()
+                    } catch (_: Throwable) {
+                    }
+                }
             }
         }
         webView = web
@@ -127,18 +162,38 @@ class HelboyWebPlayerActivity(
         return container
     }
 
+    // P1-10: exponential backoff (2s, 4s, 8s), at most MAX_RELOAD_ATTEMPTS retries.
+    private fun scheduleReload() {
+        val web = webView ?: return
+        if (reloadRunnable != null) return
+        if (reloadAttempts >= MAX_RELOAD_ATTEMPTS) return
+        reloadAttempts++
+        val delayMs = (2000L shl (reloadAttempts - 1)).coerceAtMost(8000L)
+        val r = Runnable {
+            reloadRunnable = null
+            if (webView === web && !sslBlocked) web.loadUrl(startUrl)
+        }
+        reloadRunnable = r
+        AndroidUtilities.runOnUIThread(r, delayMs)
+    }
+
     override fun onPause() {
+        resumed = false
         webView?.onPause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        resumed = true
         webView?.onResume()
     }
 
     override fun onFragmentDestroy() {
         super.onFragmentDestroy()
+        resumed = false
+        reloadRunnable?.let { AndroidUtilities.cancelRunOnUIThread(it) }
+        reloadRunnable = null
         NotificationCenter.getGlobalInstance().removeObserver(proxyObserver, NotificationCenter.proxySettingsChanged)
         webView?.apply {
             stopLoading()
