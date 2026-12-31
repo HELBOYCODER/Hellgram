@@ -266,7 +266,6 @@ feature/message-menu.patch
 entiny/adblock.patch
 entiny/mutual-contact-icon.patch
 entiny/id-in-profile.patch
-entiny/free-transcription.patch
 entiny/webrtc-audio-fix.patch
 entiny/settings-api-compat.patch
 entiny/edited-time-display.patch
